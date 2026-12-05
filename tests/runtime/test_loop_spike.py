@@ -246,6 +246,8 @@ def test_task_names_are_deterministic_per_loop() -> None:
 # --- speed (M0 acceptance) ----------------------------------------------------------------
 
 
+# Wall-clock budget: meaningless under coverage or tracing, so CI runs it in its own job.
+@pytest.mark.perf
 def test_ten_virtual_hours_of_sleeps_take_under_one_wall_second() -> None:
     ten_hours = 10 * 3600
 

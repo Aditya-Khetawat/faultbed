@@ -45,6 +45,7 @@ addopts = ["-ra", "--strict-markers", "--strict-config"]
 xfail_strict = true
 markers = [
     "slow: long-running checks (determinism sweeps, benchmarks)",
+    "perf: wall-clock budget checks; run without coverage or tracing",
 ]
 
 [tool.ruff]
