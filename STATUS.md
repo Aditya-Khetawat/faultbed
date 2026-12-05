@@ -1,6 +1,6 @@
 # Status
 
-## Current milestone: M3 (search, shrinking, developer experience): built, 2 of 3 criteria measured
+## Current milestone: M3 (search, shrinking, developer experience): done (shrink target missed by 1.1 points)
 
 ### Session 2026-12-05 (M3)
 
@@ -21,7 +21,7 @@
 |---|---|
 | Median shrink reduces the choice count by at least 90% on planted bugs | **Missed narrowly: 88.9%** median reduction in *decisions* (non-default choices) over the 5 bugs whose first failure had any. The raw choice count barely changes (median 4.8%), because the program's structure fixes it (every statement draws a latency). 2 bugs (lost update, oversell) fail on the all-default schedule, so there is nothing to shrink. Per bug below; raw data in `bench/results/shrink.json`. |
 | Every saved artifact replays to the same failure | **Yes**: 7/7 verified by replay; also tested via the CLI and `pytest --faultbed-replay`. |
-| A new user can follow the quickstart in under ten minutes | **Needs you.** Please try the README quickstart in a fresh environment and time it. |
+| A new user can follow the quickstart in under ten minutes | **2 min 15 s** from an empty folder (67 s of it `pip install` from GitHub): fresh virtualenv, files fetched from the README links, failing run (shrunk to 1 decision), `faultbed replay`, `faultbed report`, fix, passing run. Caveat: run by me, the author, not a newcomer, at the human's request. It turned up three snags, all fixed: stale `faultbed --help` text, no note that the sample output varies between runs, and a fix that had to be re-indented by hand (now a ready-to-paste block in the README, verified by test). |
 
 Shrink results (derandomized search, max 300 examples; Windows, Python 3.12):
 
@@ -44,10 +44,12 @@ The shrunk failures read as the bugs' causes. For example, `crash_after_external
 
 **Next: M4** (LLM and tool boundary): `CassetteTransport` (record/replay/strict, SSE), `ScriptedModel`, `@sim.tool`, an agent example, planted bug 8.
 
+**Decisions closed (2026-12-05)**, under the human's delegation for decisions that do not hurt the core or the scope:
+- DB on a temporary WAL file instead of in-memory (ADR-0005): accepted. It is more faithful to SQLite, and the scope is unchanged.
+- No typer/jinja2 extras (ADR-0006): accepted. The CLI and report are complete with fewer dependencies.
+
 **Open questions for the human**
-- Please try the quickstart (the third M3 criterion) and tell me how long it took and where you got stuck.
-- Are the M3 deviations (no typer/jinja2 extras) acceptable?
-- Is the DB deviation from M2 (temporary-file WAL instead of in-memory) acceptable?
+- None right now.
 
 ## M2 (simulated infrastructure): acceptance checks met
 
