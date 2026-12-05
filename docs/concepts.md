@@ -49,4 +49,25 @@ Every simulated operation goes through one primitive, `Sim.io` (ADR-0005). It sl
 - `@sim.invariant` (or `sim.invariant(check)`) runs after every loop step that changed durable state or recorded a side effect (`sim.effect(key)`). A violation stops the run at that virtual instant, and the failure names the invariant.
 - Helpers: `at_most_once(key)`, `exactly_once(key)` (at quiescence), `monotonic(fn)` and `converges_to(actual, expected)` (at quiescence).
 - `await sim.run_until_quiet(max_virtual_time=...)` waits until no infrastructure work is pending, then runs the quiescence checks. `sim.eventually(pred, within=...)` and `await sim.wait_until(pred, timeout=...)` express liveness. Missing the bound is a `liveness` failure.
-- `faultbed.sweep(main, seeds=N, config=...)` runs seeds in order until the first failure. Hypothesis-driven search and shrinking come in M3.
+- `faultbed.sweep(main, seeds=N, config=...)` runs seeds in order until the first failure.
+
+## Search, shrinking and verification (M3)
+
+`faultbed.search(main, config=..., max_examples=200)` lets Hypothesis choose every decision of every run (`HypothesisChoices`). When a run fails, Hypothesis shrinks its choice sequence towards 0: fewer faults, shorter delays (ADR-0004). Each failure *signature* (kind plus invariant or exception type) is its own exception class, so shrinking never wanders to a different bug (ADR-0006). The smallest run with the first failure's signature is then **verified**: it is replayed from its recorded choices and must give the same signature and trace hash. Only then is it saved as `.faultbed/failures/<test>-<hash>.json` with an HTML report next to it.
+
+Shrinking is measured in **decisions**, the choices that deviate from the benign default. The raw number of choices is mostly fixed by the program's structure, because every statement always draws its latency.
+
+## pytest
+
+```python
+@faultbed.sim_test(examples=200, faults=faultbed.faults.webhooks(duplicate=0.5))
+async def test_something(sim: faultbed.Sim, tmp_path) -> None: ...
+```
+
+- `examples=N` (the default, 200) runs a Hypothesis search. `seeds=N` runs a plain seed sweep, which is faster but does not shrink.
+- Other fixtures may follow `sim`. They are created once per test, outside the simulation.
+- Options: `--faultbed-examples N`, `--faultbed-derandomize` (the default when `$CI` is set), `--faultbed-dir`, `--faultbed-no-save`, and `--faultbed-replay ARTIFACT`, which replays a saved failure in the test it came from.
+
+## CLI, report and lint
+
+`faultbed run | replay | report | check-determinism | lint`. `replay` and `report` load the target named in the artifact only if it is a file inside the current project, and they always replay with guards on (artifacts are shared files). The HTML report has one SVG timeline lane per process or component (I/O effects, faults, crashes, side effects, the failure) and a filterable event table. The lint flags `time.sleep`, threads, subprocesses, raw sockets, global `random`, time captured at import, sync DB/HTTP drivers inside `async def`, `asyncio.get_event_loop()`, `from time import monotonic` and iteration over `asyncio.all_tasks()`. Silence a line with `# faultbed: ignore[FB005]`.

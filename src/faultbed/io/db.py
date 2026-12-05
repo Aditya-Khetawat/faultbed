@@ -21,6 +21,7 @@ Invariants and test setup use the synchronous helpers (``count``, ``scalar``, ``
 from __future__ import annotations
 
 import asyncio
+import atexit
 import shutil
 import sqlite3
 import tempfile
@@ -43,6 +44,75 @@ def _connect(path: Path) -> sqlite3.Connection:
     conn.execute("pragma synchronous=off")
     conn.execute("pragma foreign_keys=on")
     return conn
+
+
+class _DbFile:
+    """One SQLite file per OS process, reset between runs, with a pool of idle connections.
+
+    Creating a WAL database and opening connections costs tens of milliseconds per run
+    (on Windows especially); statements themselves cost ~40 us. Reusing the file and the
+    connections changes no semantics: ``reset()`` empties the database completely
+    (SQLITE_DBCONFIG_RESET_DATABASE + VACUUM), and pooled connections are always returned
+    rolled back, as a driver's pool would. ``check_determinism`` would expose any leak.
+    """
+
+    def __init__(self) -> None:
+        self.dir = Path(tempfile.mkdtemp(prefix="faultbed-db-"))
+        self.path = self.dir / "sim.sqlite"
+        self.admin = _connect(self.path)
+        self.admin.execute("pragma journal_mode=wal")
+        self.idle: list[sqlite3.Connection] = []
+        atexit.register(self.close)
+
+    def reset(self) -> None:
+        cookie = int(self.admin.execute("pragma schema_version").fetchone()[0])
+        self.admin.setconfig(sqlite3.SQLITE_DBCONFIG_RESET_DATABASE, True)
+        try:
+            self.admin.execute("vacuum")
+        finally:
+            self.admin.setconfig(sqlite3.SQLITE_DBCONFIG_RESET_DATABASE, False)
+        # Pooled connections cache the schema keyed by this cookie. The next run's DDL could
+        # bring it back to a value they cached for a *different* schema, so move it past
+        # every value used before: they all see a change and reload.
+        self.admin.execute(f"pragma schema_version = {cookie + 1000}")
+        for conn in self.idle:
+            _scrub(conn)
+
+    def acquire(self) -> sqlite3.Connection:
+        return self.idle.pop() if self.idle else _connect(self.path)
+
+    def release(self, conn: sqlite3.Connection) -> None:
+        if conn.in_transaction:
+            conn.rollback()
+        self.idle.append(conn)
+
+    def close(self) -> None:
+        for conn in self.idle:
+            conn.close()
+        self.idle.clear()
+        self.admin.close()
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+
+_shared_file: _DbFile | None = None
+
+
+def _db_file() -> _DbFile:
+    global _shared_file
+    if _shared_file is None:
+        _shared_file = _DbFile()
+    return _shared_file
+
+
+def _scrub(conn: sqlite3.Connection) -> None:
+    """Remove per-connection state a previous run may have left: temp objects, pragmas."""
+    temp = conn.execute(
+        "select type, name from temp.sqlite_master where type in ('table', 'view', 'trigger')"
+    ).fetchall()
+    for kind, name in temp:
+        conn.execute(f'drop {kind} if exists temp."{name}"')
+    conn.execute("pragma synchronous=off")
+    conn.execute("pragma foreign_keys=on")
 
 
 def _table_name(table: Any) -> str:
@@ -71,24 +141,22 @@ class Result:
 class SimDB:
     def __init__(self, sim: Sim) -> None:
         self._sim = sim
-        self._dir = Path(tempfile.mkdtemp(prefix="faultbed-db-"))
-        self.path = self._dir / "sim.sqlite"
-        self._admin = _connect(self.path)
-        self._admin.execute("pragma journal_mode=wal")
+        self._file = _db_file()
+        self._file.reset()
+        self.path = self._file.path
+        self._admin = self._file.admin
         self._connections = 0
-        self._open: list[sqlite3.Connection] = []
+        self._held: list[SimConnection] = []
         sim.on_cleanup(self._cleanup)
 
     def _cleanup(self) -> None:
-        for conn in self._open:
-            conn.close()
-        self._admin.close()
-        shutil.rmtree(self._dir, ignore_errors=True)
+        # Connections still held (by zombies, or never closed) go back to the pool.
+        for conn in self._held:
+            conn._release()
+        self._held.clear()
 
     def _open_connection(self) -> sqlite3.Connection:
-        conn = _connect(self.path)
-        self._open.append(conn)
-        return conn
+        return self._file.acquire()
 
     # -- synchronous helpers: setup and invariants (not simulated I/O) ----------------------
 
@@ -119,13 +187,16 @@ class SimDB:
         self._connections += 1
         name = f"db.conn{self._connections}"
         conn = await self._sim.io("db.connect", self._open_connection, self._sim.faults.db)
-        return SimConnection(self._sim, conn, name)
+        sim_conn = SimConnection(self._sim, conn, name, self._file)
+        self._held.append(sim_conn)
+        return sim_conn
 
 
 class SimConnection:
-    def __init__(self, sim: Sim, conn: sqlite3.Connection, name: str) -> None:
+    def __init__(self, sim: Sim, conn: sqlite3.Connection, name: str, file: _DbFile) -> None:
         self._sim = sim
         self._conn: sqlite3.Connection | None = conn
+        self._file = file
         self.name = name
         inc = CURRENT_PROCESS.get()
         if inc is not None:
@@ -133,12 +204,14 @@ class SimConnection:
 
     def _on_owner_crash(self) -> None:
         """The process died: its uncommitted work is lost, like a dropped SQLite connection."""
+        if self._conn is not None and self._conn.in_transaction:
+            self._sim.loop.record("db.rollback_on_crash", connection=self.name)
+        self._release()
+
+    def _release(self) -> None:
         conn, self._conn = self._conn, None
         if conn is not None:
-            if conn.in_transaction:
-                self._sim.loop.record("db.rollback_on_crash", connection=self.name)
-            conn.rollback()
-            conn.close()
+            self._file.release(conn)  # rolled back, back to the pool
 
     def _live(self) -> sqlite3.Connection:
         if self._conn is None:
@@ -212,6 +285,4 @@ class SimConnection:
         await self.commit()
 
     async def close(self) -> None:
-        conn, self._conn = self._conn, None
-        if conn is not None:
-            conn.close()
+        self._release()

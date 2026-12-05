@@ -431,3 +431,38 @@ def test_infrastructure_runs_are_deterministic() -> None:
 
 def test_unrouted_error_type_is_exported() -> None:
     assert issubclass(UnroutedRequest, Exception)
+
+
+def test_db_state_never_leaks_between_runs_with_different_schemas() -> None:
+    def make(table: str) -> Any:
+        async def main(sim: Sim) -> list[str]:
+            sim.db.executescript(f"create table {table} (v int); insert into {table} values (1);")
+            conn = await sim.db.connect()
+            await conn.fetchall(f"select v from {table}")
+            await conn.close()
+            return [r[0] for r in sim.db.rows("select name from sqlite_master where type='table'")]
+
+        return main
+
+    for _ in range(3):  # pooled connections and the shared file are reused across runs
+        for table in ("alpha", "beta"):
+            result = simulate(make(table))
+            assert result.ok, result.failure
+            assert result.value == [table]
+
+
+def test_pooled_connections_lose_temp_tables_and_pragmas_between_runs() -> None:
+    async def dirty(sim: Sim) -> None:
+        conn = await sim.db.connect()
+        await conn.execute("create temp table scratch (v int)")
+        await conn.execute("pragma foreign_keys=off")
+        await conn.close()
+
+    async def check(sim: Sim) -> list[Any]:
+        conn = await sim.db.connect()
+        temp = await conn.fetchall("select name from temp.sqlite_master")
+        fk = await conn.scalar("pragma foreign_keys")
+        return [temp, fk]
+
+    assert simulate(dirty).ok
+    assert simulate(check).value == [[], 1]

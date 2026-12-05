@@ -20,7 +20,7 @@ import heapq
 import itertools
 import logging
 import sys
-import threading
+import threading  # faultbed: ignore[FB002] - thread identity checks and guards
 import weakref
 from collections import deque
 from collections.abc import AsyncGenerator, Awaitable, Callable, Coroutine

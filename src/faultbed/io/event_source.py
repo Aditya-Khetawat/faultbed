@@ -93,18 +93,20 @@ class EventSource:
             if not duplicate and choices.chance(f"{kind}.duplicate", f.duplicate):
                 # Providers send the same event twice, sometimes in quick succession: the
                 # copy is delivered independently and may overlap the original.
-                sim.loop.record("fault.webhook_duplicate", event=event.id)
+                sim.loop.record("fault.webhook_duplicate", source=self.name, event=event.id)
                 self._schedule(event, duplicate=True)
             delay = choices.latency(f"{kind}.delay", f.delay)
             if choices.chance(f"{kind}.reorder", f.reorder):
                 delay += choices.latency(f"{kind}.reorder_delay", f.reorder_delay)
-                sim.loop.record("fault.webhook_reorder", event=event.id, delay=delay)
+                sim.loop.record(
+                    "fault.webhook_reorder", source=self.name, event=event.id, delay=delay
+                )
             await asyncio.sleep(delay)
             dropped = choices.chance(f"{kind}.drop", f.drop)
             ok = False
             for attempt in range(1, f.max_attempts + 1):
                 if attempt == 1 and dropped:
-                    sim.loop.record("fault.webhook_drop", event=event.id)
+                    sim.loop.record("fault.webhook_drop", source=self.name, event=event.id)
                     event.deliveries.append((sim.now, "dropped"))
                 else:
                     status = await self._attempt(event, attempt, duplicate)
@@ -114,7 +116,9 @@ class EventSource:
                     break
                 await asyncio.sleep(f.backoff_base * 2 ** (attempt - 1))
             event.delivered = event.delivered or ok
-            sim.loop.record("webhook.done", event=event.id, ok=ok, duplicate=duplicate)
+            sim.loop.record(
+                "webhook.done", source=self.name, event=event.id, ok=ok, duplicate=duplicate
+            )
         finally:
             sim.work_finished(self._label)
 
@@ -128,7 +132,12 @@ class EventSource:
             extensions={"timeout": {"read": DELIVERY_TIMEOUT}},
         )
         sim.loop.record(
-            "webhook.attempt", event=event.id, type=event.type, attempt=attempt, duplicate=duplicate
+            "webhook.attempt",
+            source=self.name,
+            event=event.id,
+            type=event.type,
+            attempt=attempt,
+            duplicate=duplicate,
         )
         try:
             response = await sim.http.handle(request)

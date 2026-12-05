@@ -1,6 +1,55 @@
 # Status
 
-## Current milestone: M2 (simulated infrastructure): acceptance checks met
+## Current milestone: M3 (search, shrinking, developer experience): built, 2 of 3 criteria measured
+
+### Session 2026-12-05 (M3)
+
+**Done**
+- ADR-0006 (search, failure signatures, shrink metric, dependency-free tooling).
+- `faultbed.search()`: Hypothesis drives every choice; each failure signature gets its own exception class, so shrinking never wanders to a different bug; the smallest run is **verified by replay** (same signature, same trace hash) before it is saved as `.faultbed/failures/<test>-<hash>.json` plus `.html`. Hypothesis overruns (more choices than its per-example budget) are discarded cleanly instead of leaking `StopTest` into asyncio tasks.
+- `@faultbed.sim_test` plus a pytest plugin (the `pytest11` entry point): Hypothesis search by default, `seeds=N` for a plain sweep; fixtures after `sim`; options `--faultbed-examples`, `--faultbed-derandomize` (the default when `$CI` is set), `--faultbed-dir`, `--faultbed-no-save`, `--faultbed-replay`.
+- HTML report (standard library only): summary, decisions, an SVG timeline lane per process or component, a filterable event log. The trace now records `io.effect` for every simulated operation and `http.request` for HTTP, so the race is visible in the report.
+- CLI: `run`, `replay`, `report`, `check-determinism`, `lint`. Replaying a `@sim_test` artifact loads the test's async body.
+- Lint: FB001–FB010 (the brief's list, plus `from time import monotonic` and iterating `asyncio.all_tasks()`), `--json`, and `# faultbed: ignore[...]`. faultbed's own sources and examples lint clean.
+- **A working quickstart** (`examples/quickstart/`, README "Quickstart"): an unmodified FastAPI webhook handler, a `@sim_test`, the real failure output, replay, report, fix and pass. Checked end to end locally.
+- Performance: a DB+ASGI run went from 54 ms to **14 ms**, using one SQLite file per OS process reset between runs and pooled connections (scrubbed, with the schema cookie bumped). A regression test, plus `check_determinism`, guards against state leaking between runs; one such leak (a stale cached schema) was found and fixed before commit.
+- Deviations from the brief, recorded in ADR-0006: no typer/jinja2 extras (argparse CLI, standard-library HTML), so the full tool needs no extra installs.
+
+**M3 acceptance**
+
+| Criterion | Result |
+|---|---|
+| Median shrink reduces the choice count by at least 90% on planted bugs | **Missed narrowly: 88.9%** median reduction in *decisions* (non-default choices) over the 5 bugs whose first failure had any. The raw choice count barely changes (median 4.8%), because the program's structure fixes it (every statement draws a latency). 2 bugs (lost update, oversell) fail on the all-default schedule, so there is nothing to shrink. Per bug below; raw data in `bench/results/shrink.json`. |
+| Every saved artifact replays to the same failure | **Yes**: 7/7 verified by replay; also tested via the CLI and `pytest --faultbed-replay`. |
+| A new user can follow the quickstart in under ten minutes | **Needs you.** Please try the README quickstart in a fresh environment and time it. |
+
+Shrink results (derandomized search, max 300 examples; Windows, Python 3.12):
+
+| Bug | First failure | Decisions | Reduction | Choices | Search wall time | Artifact replays |
+|---|---|---|---|---|---|---|
+| `crash_after_external_call` | example 3 (0.62 s) | 29 → 1 | 96.6% | 30 → 23 | 2.06 s | yes |
+| `double_charge_duplicate_webhook` | example 7 (0.28 s) | 20 → 4 | 80.0% | 21 → 20 | 7.42 s | yes |
+| `lost_update_counter` | example 1 (0.04 s) | 0 → 0 | n/a (0 at first failure) | 28 → 28 | 0.09 s | yes |
+| `missing_outbox` | example 51 (0.82 s) | 32 → 1 | 96.9% | 41 → 35 | 2.66 s | yes |
+| `out_of_order_subscription` | example 19 (0.25 s) | 18 → 2 | 88.9% | 20 → 20 | 1.64 s | yes |
+| `oversell_inventory` | example 1 (0.02 s) | 0 → 0 | n/a (0 at first failure) | 25 → 25 | 0.06 s | yes |
+| `retry_without_idempotency_key` | example 3 (0.01 s) | 7 → 1 | 85.7% | 7 → 5 | 0.08 s | yes |
+
+The shrunk failures read as the bugs' causes. For example, `crash_after_external_call` shrinks to the single decision `http.payments.sim.crash_after_effect`, and `missing_outbox` to `db.execute.crash_before_effect`.
+
+**Known gaps**
+- The 90% shrink target is missed by about 1 point. The remaining decisions look necessary (for example, the duplicate-webhook race needs the duplicate plus timing that makes the copies overlap), so I have not tuned the planted scenarios to hit the number.
+- Hypothesis's per-example choice budget limits very long scenarios (overruns are discarded). Bound virtual time in long tests.
+- `faultbed replay` cannot replay `@sim_test`s that use pytest fixtures; use `pytest --faultbed-replay` for those.
+
+**Next: M4** (LLM and tool boundary): `CassetteTransport` (record/replay/strict, SSE), `ScriptedModel`, `@sim.tool`, an agent example, planted bug 8.
+
+**Open questions for the human**
+- Please try the quickstart (the third M3 criterion) and tell me how long it took and where you got stuck.
+- Are the M3 deviations (no typer/jinja2 extras) acceptable?
+- Is the DB deviation from M2 (temporary-file WAL instead of in-memory) acceptable?
+
+## M2 (simulated infrastructure): acceptance checks met
 
 ### Session 2026-12-05 (M2)
 
@@ -45,9 +94,6 @@ Honest caveats. These bugs and scenarios were written by the same author as the 
 - A run takes about 50–70 ms with the DB and ASGI (temporary SQLite file, FastAPI startup per incarnation). Performance work is M6.
 
 **Next: M3** (search, shrinking, DX): Hypothesis-driven search with shrink-and-verify, `@faultbed.sim_test` pytest plugin, typer CLI (`run`, `replay`, `check-determinism`, `lint`, `report`), HTML failure report, AST lint. Done when the median shrink cuts the choice count by ≥90% on planted bugs, every saved artifact replays, and a new user can follow the quickstart in under ten minutes (needs the human).
-
-**Open questions for the human**
-- Is the DB deviation (temporary-file WAL instead of in-memory, ADR-0005) acceptable?
 
 ## M1 (deterministic runtime core): acceptance checks met
 

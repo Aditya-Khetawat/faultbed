@@ -30,6 +30,11 @@ def load_target(target: str) -> Any:
         if not path.is_file():
             raise SystemExit(f"faultbed: no such file: {location}")
         name = f"_faultbed_target_{path.stem}"
+        # Like pytest's rootdir handling: the file's directory and the current directory
+        # are importable, so test files can import their sibling modules.
+        for entry in (str(path.parent), str(Path.cwd())):
+            if entry not in sys.path:
+                sys.path.insert(0, entry)
         spec = importlib.util.spec_from_file_location(name, path)
         if spec is None or spec.loader is None:
             raise SystemExit(f"faultbed: cannot import {location}")
@@ -39,9 +44,23 @@ def load_target(target: str) -> Any:
     else:
         module = importlib.import_module(location)
     try:
-        return getattr(module, attr)
+        obj = getattr(module, attr)
     except AttributeError:
         raise SystemExit(f"faultbed: {location} has no attribute {attr!r}") from None
+    return _as_main(obj, target)
+
+
+def _as_main(obj: Any, target: str) -> Any:
+    """A ``@sim_test`` function stands for its async body (if it needs no fixtures)."""
+    spec = getattr(obj, "__faultbed__", None)
+    if spec is None:
+        return obj
+    if spec.fixtures:
+        raise SystemExit(
+            f"faultbed: {target} uses pytest fixtures {list(spec.fixtures)}; replay it inside "
+            f"pytest instead: pytest --faultbed-replay ARTIFACT"
+        )
+    return spec.fn
 
 
 def _describe(result: SimResult[Any]) -> str:
@@ -49,7 +68,7 @@ def _describe(result: SimResult[Any]) -> str:
         return f"ok at virtual t={result.virtual_time:.6f}s"
     f = result.failure
     return (
-        f"FAILED ({f.kind}: {f.exception_type}) at virtual t={f.virtual_time:.6f}s, "
+        f"FAILED ({f.kind}: {f.invariant or f.exception_type}) at virtual t={f.virtual_time:.6f}s, "
         f"trace position {f.trace_position}: {f.message}"
     )
 
@@ -129,6 +148,38 @@ def cmd_check_determinism(args: argparse.Namespace) -> int:
     return 0 if report.ok else 1
 
 
+def cmd_lint(args: argparse.Namespace) -> int:
+    from faultbed.lint.checker import check_paths, to_json
+
+    findings = check_paths(args.paths)
+    if args.json:
+        print(to_json(findings))
+    else:
+        for finding in findings:
+            print(finding)
+        print(f"faultbed lint: {len(findings)} finding(s)")
+    return 1 if findings else 0
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    from faultbed.search import save_failure
+
+    artifact = ReplayArtifact.load(args.artifact)
+    target = args.target or check_artifact_target(artifact.test_id, Path.cwd())
+    main = load_target(target)
+    try:
+        result = replay(artifact, main)
+    except (ReplayMismatch, ReplayDivergence) as exc:
+        print(f"faultbed: cannot build a report: the replay did NOT reproduce: {exc}")
+        return 2
+    out_dir = Path(args.out).parent if args.out else Path(args.artifact).parent
+    _json_path, html_path = save_failure(result, test_id=artifact.test_id, directory=out_dir)
+    if args.out:
+        html_path = html_path.replace(args.out)
+    print(f"faultbed: report written to {html_path}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="faultbed", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -150,6 +201,17 @@ def build_parser() -> argparse.ArgumentParser:
     chk.add_argument("--runs", type=int, default=100)
     chk.add_argument("--seed", type=int, default=0)
     chk.set_defaults(func=cmd_check_determinism)
+
+    lint = sub.add_parser("lint", help="flag sources of nondeterminism in Python files")
+    lint.add_argument("paths", nargs="+")
+    lint.add_argument("--json", action="store_true", help="machine-readable output")
+    lint.set_defaults(func=cmd_lint)
+
+    rpt = sub.add_parser("report", help="replay an artifact and write its HTML report")
+    rpt.add_argument("artifact")
+    rpt.add_argument("--target", help="override the artifact's test id")
+    rpt.add_argument("-o", "--out", help="HTML file to write (default: next to the artifact)")
+    rpt.set_defaults(func=cmd_report)
     return parser
 
 

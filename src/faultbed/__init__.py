@@ -23,6 +23,7 @@ from faultbed.core.trace import Trace
 from faultbed.invariants import Check, at_most_once, converges_to, exactly_once, monotonic
 from faultbed.runtime.loop import SimEventLoop
 from faultbed.runtime.process import Process, crash_current_process
+from faultbed.search import SearchResult, search
 from faultbed.sim import (
     DeterminismReport,
     ResponseLost,
@@ -36,6 +37,7 @@ from faultbed.sim import (
     simulate,
     sweep,
 )
+from faultbed.testing import SimulationFailure, sim_test
 
 __all__ = [
     "Check",
@@ -52,12 +54,14 @@ __all__ = [
     "ReplayDivergence",
     "ReplayMismatch",
     "ResponseLost",
+    "SearchResult",
     "SeededChoices",
     "Sim",
     "SimConfig",
     "SimEventLoop",
     "SimResult",
     "SimulationDeadlock",
+    "SimulationFailure",
     "SweepResult",
     "Trace",
     "UnsupportedInSimulation",
@@ -72,6 +76,8 @@ __all__ = [
     "invariants",
     "monotonic",
     "replay",
+    "search",
+    "sim_test",
     "simulate",
     "sweep",
 ]

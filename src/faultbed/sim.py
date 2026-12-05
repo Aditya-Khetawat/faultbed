@@ -277,6 +277,13 @@ class Sim:
                 result = effect()
             except Exception as exc:
                 error = exc
+            inc = CURRENT_PROCESS.get()
+            self.loop.record(
+                "io.effect",
+                op=kind,
+                process=inc.name if inc is not None else None,
+                error=type(error).__name__ if error is not None else None,
+            )
             self._dirty = True
             if in_process and choices.chance(
                 f"{kind}.crash_after_effect", faults.crash_after_effect
@@ -515,6 +522,9 @@ class Sim:
             self.loop.close()
             for fn in reversed(self._cleanups):
                 fn()
+        stopped = getattr(self.choices, "stopped", None)
+        if stopped is not None:
+            raise stopped  # Hypothesis overrun: let Hypothesis discard this example
         return result
 
     async def _main(self, main: Main[T]) -> T:

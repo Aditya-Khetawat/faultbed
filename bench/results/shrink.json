@@ -1,0 +1,136 @@
+{
+ "python": "3.12.4",
+ "platform": "Windows-11-10.0.26300-SP0",
+ "max_examples": 300,
+ "bugs": [
+  {
+   "bug": "crash_after_external_call",
+   "found": true,
+   "examples": 94,
+   "wall_seconds": 2.06,
+   "first_example": 3,
+   "time_to_first": 0.625,
+   "decisions_before": 29,
+   "decisions_after": 1,
+   "choices_before": 30,
+   "choices_after": 23,
+   "verified": true,
+   "replays_same_failure": true,
+   "failure": "invariant:at_most_once(charge:order-1)",
+   "shrunk_decisions": [
+    "http.payments.sim.crash_after_effect=988/1000"
+   ]
+  },
+  {
+   "bug": "double_charge_duplicate_webhook",
+   "found": true,
+   "examples": 749,
+   "wall_seconds": 7.42,
+   "first_example": 7,
+   "time_to_first": 0.282,
+   "decisions_before": 20,
+   "decisions_after": 4,
+   "choices_before": 21,
+   "choices_after": 20,
+   "verified": true,
+   "replays_same_failure": true,
+   "failure": "invariant:at_most_one_charge",
+   "shrunk_decisions": [
+    "webhooks.stripe.duplicate=500/1000",
+    "webhooks.stripe.delay=1/11",
+    "db.execute.latency=14/50",
+    "db.execute.latency=40/50"
+   ]
+  },
+  {
+   "bug": "lost_update_counter",
+   "found": true,
+   "examples": 3,
+   "wall_seconds": 0.09,
+   "first_example": 1,
+   "time_to_first": 0.041,
+   "decisions_before": 0,
+   "decisions_after": 0,
+   "choices_before": 28,
+   "choices_after": 28,
+   "verified": true,
+   "replays_same_failure": true,
+   "failure": "exception:AssertionError",
+   "shrunk_decisions": []
+  },
+  {
+   "bug": "missing_outbox",
+   "found": true,
+   "examples": 184,
+   "wall_seconds": 2.66,
+   "first_example": 51,
+   "time_to_first": 0.82,
+   "decisions_before": 32,
+   "decisions_after": 1,
+   "choices_before": 41,
+   "choices_after": 35,
+   "verified": true,
+   "replays_same_failure": true,
+   "failure": "invariant:no_email_without_a_user",
+   "shrunk_decisions": [
+    "db.execute.crash_before_effect=920/1000"
+   ]
+  },
+  {
+   "bug": "out_of_order_subscription",
+   "found": true,
+   "examples": 128,
+   "wall_seconds": 1.64,
+   "first_example": 19,
+   "time_to_first": 0.251,
+   "decisions_before": 18,
+   "decisions_after": 2,
+   "choices_before": 20,
+   "choices_after": 20,
+   "verified": true,
+   "replays_same_failure": true,
+   "failure": "invariant:subscription_status_matches_provider",
+   "shrunk_decisions": [
+    "webhooks.billing.reorder=802/1000",
+    "webhooks.billing.reorder_delay=46/60"
+   ]
+  },
+  {
+   "bug": "oversell_inventory",
+   "found": true,
+   "examples": 3,
+   "wall_seconds": 0.06,
+   "first_example": 1,
+   "time_to_first": 0.018,
+   "decisions_before": 0,
+   "decisions_after": 0,
+   "choices_before": 25,
+   "choices_after": 25,
+   "verified": true,
+   "replays_same_failure": true,
+   "failure": "invariant:never_oversold",
+   "shrunk_decisions": []
+  },
+  {
+   "bug": "retry_without_idempotency_key",
+   "found": true,
+   "examples": 32,
+   "wall_seconds": 0.08,
+   "first_example": 3,
+   "time_to_first": 0.008,
+   "decisions_before": 7,
+   "decisions_after": 1,
+   "choices_before": 7,
+   "choices_after": 5,
+   "verified": true,
+   "replays_same_failure": true,
+   "failure": "invariant:at_most_once(charge:order-1)",
+   "shrunk_decisions": [
+    "payments.processing=19/40"
+   ]
+  }
+ ],
+ "median_decision_reduction": 0.889,
+ "median_choice_reduction": 0.048,
+ "bugs_with_zero_decisions_at_first_failure": 2
+}

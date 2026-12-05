@@ -206,9 +206,11 @@ class HypothesisChoices(BaseChoices):
         super().__init__()
         self._data = data
         self._strategies: dict[int, SearchStrategy[int]] = {}
+        #: Set when Hypothesis ran out of choice budget (StopTest); re-raised by Sim.run.
+        self.stopped: BaseException | None = None
 
     def _draw(self, kind: str, n: int) -> int:
-        if n == 1:
+        if n == 1 or self.stopped is not None:
             return 0
         strategy = self._strategies.get(n)
         if strategy is None:
@@ -217,4 +219,12 @@ class HypothesisChoices(BaseChoices):
             strategy = self._strategies[n] = st.integers(0, n - 1)
         # Hypothesis times its draws with perf_counter: give it real time (ADR-0002).
         with realtime.suspended():
-            return self._data.draw(strategy, label=kind)
+            try:
+                return self._data.draw(strategy, label=kind)
+            except BaseException as exc:
+                # Hypothesis's StopTest (overrun) must not escape into an asyncio task; the
+                # rest of the run gets benign choices and Sim.run re-raises it at the end.
+                if type(exc).__name__ != "StopTest":
+                    raise
+                self.stopped = exc
+                return 0

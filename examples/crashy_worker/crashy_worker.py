@@ -34,7 +34,9 @@ async def main(sim: Sim) -> dict[str, int]:
             job = pending[0]
             await asyncio.sleep(sim.choices.latency("worker.work", WORK))
             executions["count"] += 1
-            receipt = f"{job}:{uuid.uuid4().hex[:8]}:{random.randint(0, 999)}"
+            # Global random on purpose: shows that faultbed's seeded patch makes it replay.
+            n = random.randint(0, 999)  # faultbed: ignore[FB005]
+            receipt = f"{job}:{uuid.uuid4().hex[:8]}:{n}"
             in_memory_cache[job] = receipt
             done[job] = receipt  # effect applied...
             await asyncio.sleep(0.01)

@@ -6,37 +6,70 @@ A webhook is delivered twice and the customer is charged twice. A `subscription.
 
 These bugs pass code review and CI because ordinary tests run one schedule: the happy, in-order, no-crash one. faultbed runs your **unmodified** async code inside a simulated world. Time is virtual. HTTP calls, database statements, webhook deliveries, queue messages, LLM calls and crashes are all timed from a seed. Invariants are checked after every step, and any failure replays exactly and shrinks to a minimal schedule.
 
-> **Status: pre-alpha (milestone M2 done).** The runtime core and the simulated infrastructure work: ASGI workers, outbound HTTP, webhooks, queue, KV and SQLite with seeded faults, plus invariants and liveness checks. Seven planted bugs are found and their fixed versions pass ([examples/planted_bugs](examples/planted_bugs)). The pytest plugin (`@sim_test`), Hypothesis search and shrinking, the HTML report and lint are M3, so the "Planned API" section below is still partly ahead of the code. Progress is tracked in [STATUS.md](STATUS.md).
+> **Status: pre-alpha (milestone M3 done; not yet on PyPI).** It works today: the deterministic runtime, simulated infrastructure (ASGI workers, HTTP, webhooks, queue, KV, SQLite) with seeded faults, invariants, Hypothesis search and shrinking, the pytest plugin, the HTML report, the CLI and the lint. Still to come: the LLM/tool boundary (M4), the real-world bug hunt (M5) and benchmarks plus a release (M6). Progress is tracked in [STATUS.md](STATUS.md).
 
-## What works today
+## Quickstart (about five minutes)
+
+**1. Install.** faultbed is not on PyPI yet, so install it from GitHub. FastAPI is needed for this example only.
+
+```
+pip install "faultbed @ git+https://github.com/Aditya-Khetawat/faultbed" fastapi pytest
+```
+
+**2. A webhook handler with a bug.** Copy [`examples/quickstart/billing.py`](examples/quickstart/billing.py). It charges once per `payment_intent.succeeded` event, but "already processed?" and the inserts are separate statements.
+
+**3. A faultbed test.** Copy [`examples/quickstart/test_billing.py`](examples/quickstart/test_billing.py):
 
 ```python
-import asyncio
-from faultbed import LatencyDist, Sim, simulate
+import faultbed
+from billing import SCHEMA, make_app
+from faultbed import Sim
 
 
-async def main(sim: Sim) -> int:
-    balance = {"v": 100}
+@faultbed.sim_test(examples=200, faults=faultbed.faults.webhooks(duplicate=0.5))
+async def test_no_double_charge(sim: Sim) -> None:
+    sim.db.executescript(SCHEMA)
+    api = sim.asgi(lambda: make_app(sim), workers=2)  # two simulated worker processes
+    stripe = sim.event_source("stripe", target=api.url("/webhooks/stripe"))
 
-    async def withdraw(amount: int) -> None:
-        await asyncio.sleep(sim.choices.latency("request", LatencyDist.uniform(0, 1, 11)))
-        current = balance["v"]  # read...
-        await asyncio.sleep(sim.choices.latency("db", LatencyDist.uniform(0, 1, 11)))
-        balance["v"] = current - amount  # ...modify-write across an await
+    @sim.invariant  # checked after every step that changes the database
+    def at_most_one_charge() -> None:
+        n = sim.db.count("charges", payment_intent="pi_1")
+        assert n <= 1, f"pi_1 charged {n} times"
 
-    await asyncio.gather(withdraw(30), withdraw(50))
-    assert balance["v"] == 20, f"lost update: {balance['v']}"
-    return balance["v"]
-
-
-failing = next(r for seed in range(100) if not (r := simulate(main, seed=seed)).ok)
-failing.to_artifact("lost_update").save(".faultbed/lost_update.json")  # exact replay
+    await stripe.emit("payment_intent.succeeded", {"id": "pi_1", "amount": 500})
+    await sim.run_until_quiet(max_virtual_time=600)  # liveness bound, in virtual seconds
+    assert sim.db.count("charges", payment_intent="pi_1") == 1
 ```
 
+**4. Run it.**
+
 ```
-faultbed run path/to/file.py:main --seed 3 --save run.json
-faultbed replay run.json
-faultbed check-determinism path/to/file.py:main --runs 10000
+$ pytest test_billing.py
+E   faultbed.testing.SimulationFailure: faultbed: invariant 'at_most_one_charge' violated at virtual t=0.012s (found at example 3 after 0.63s)
+      pi_1 charged 2 times
+      shrunk 63 decisions -> 4 (65 -> 36 choices):
+           1. webhooks.stripe.duplicate = 500/1000
+           7. http.api.sim.latency = 1/50
+          11. db.connect.latency = 6/50
+          24. db.execute.latency = 5/50
+      replay:  faultbed replay .faultbed/failures/test_no_double_charge-8014d628.json
+      report:  .faultbed/failures/test_no_double_charge-8014d628.html
+```
+
+faultbed ran your unmodified FastAPI handler on two simulated workers, in virtual time. It let the provider deliver the event twice, found a schedule in which both deliveries pass the check before either commits, and shrank 63 fault and timing decisions down to the 4 that matter. Open the `.html` report to see the timeline. `faultbed replay <artifact>` re-runs exactly that failure, byte for byte.
+
+**5. Fix it and run again.** Apply the fix at the bottom of `billing.py` (claim the event and charge in one transaction). The same 200 examples now pass.
+
+Other commands:
+
+```
+faultbed run path/to/file.py:main --seed 3 --save run.json   # one run of an async def main(sim)
+faultbed replay run.json                                     # exact replay; fails if anything changed
+faultbed report run.json                                     # HTML report with a timeline
+faultbed check-determinism path/to/file.py:main --runs 1000
+faultbed lint src/                                           # flags time.sleep, threads, sync drivers in async code, ...
+pytest --faultbed-examples 1000 --faultbed-derandomize       # bigger, reproducible search (CI)
 ```
 
 ## What makes faultbed different
@@ -44,34 +77,10 @@ faultbed check-determinism path/to/file.py:main --runs 10000
 Deterministic simulation for plain asyncio is no longer new: several Python libraries appeared in 2026 (see the comparison below). faultbed aims at the layer above them.
 
 1. **Application-level fault models.** A multi-worker ASGI app (FastAPI or Starlette, unmodified); webhooks with at-least-once delivery, duplicates and reordering; queues with visibility timeouts; a SQL database with a yield point per statement, crash mid-transaction and "commit applied but response lost". Other tools simulate TCP sockets and disks, not these semantics.
-2. **The LLM and tool boundary.** Record and replay through `httpx` transports, a `ScriptedModel` for offline exploration of agent paths, and `@sim.tool` effect tracking, so "the refund tool takes effect at most once" is a one-line invariant.
-3. **No false positives from impossible schedules.** faultbed never reorders asyncio's ready queue ([ADR-0001](docs/adr/0001-no-ready-queue-reordering.md)). Every failure it reports is a run real asyncio could produce under some I/O timing.
-4. **Hypothesis as the search and shrinking engine,** so it shares the example database and shrinker you already use for property tests.
-5. **Evidence from real code.** Success is judged by bugs that maintainers of real open-source projects confirm. They will be logged honestly in `bug-reports/LOG.md`, including campaigns that find nothing.
-
-## Planned API (not implemented yet)
-
-```python
-import faultbed
-from myapp.main import app  # unmodified FastAPI app
-from myapp.db import Charge
-
-
-@faultbed.sim_test(
-    seeds=500, faults=faultbed.faults.webhooks(duplicate=0.2, reorder=0.3, crash=0.05)
-)
-async def test_no_double_charge(sim: faultbed.Sim):
-    api = sim.asgi(app, workers=2)
-    stripe = sim.event_source("stripe", target=api.url("/webhooks/stripe"))
-    await stripe.emit("payment_intent.succeeded", {"id": "pi_1", "amount": 500})
-
-    @sim.invariant
-    def at_most_one_charge():
-        assert sim.db.count(Charge, payment_intent="pi_1") <= 1
-
-    await sim.run_until_quiet(max_virtual_time=600)
-    assert sim.db.count(Charge, payment_intent="pi_1") == 1
-```
+2. **The LLM and tool boundary** *(M4, in progress).* Record and replay through `httpx` transports, a `ScriptedModel` for offline exploration of agent paths, and `@sim.tool` effect tracking.
+3. **No false positives from impossible schedules.** faultbed never reorders asyncio's ready queue ([ADR-0001](docs/adr/0001-no-ready-queue-reordering.md)). Every failure it reports is a run real asyncio could produce under some I/O timing. This was checked against asyncio's own loop on 10,000 random programs.
+4. **Hypothesis as the search and shrinking engine**, so it shares the shrinker you already use for property tests. Seven planted bugs ([examples/planted_bugs](examples/planted_bugs)) are each found in seconds. Each shrunk failure is verified by replay, and every fixed version passes 500 seeds.
+5. **Evidence from real code** *(M5).* Success is judged by bugs that maintainers of real open-source projects confirm. They will be logged honestly in `bug-reports/LOG.md`, including campaigns that find nothing.
 
 ## Prior art
 

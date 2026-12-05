@@ -30,6 +30,9 @@ dependencies = [
 [project.scripts]
 faultbed = "faultbed.cli:main"
 
+[project.entry-points.pytest11]
+faultbed = "faultbed.pytest_plugin"
+
 [dependency-groups]
 dev = [
     "pytest>=8",
@@ -74,6 +77,9 @@ ignore = [
 # Example apps are FastAPI services: FastAPI resolves annotations such as Request at runtime,
 # so imports must not move under TYPE_CHECKING. try/except/pass reads better in scenarios.
 "examples/**" = ["TC", "SIM105"]
+"bench/**" = ["TC"]
+# An HTML/CSS template: long lines are markup.
+"src/faultbed/report/html.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"

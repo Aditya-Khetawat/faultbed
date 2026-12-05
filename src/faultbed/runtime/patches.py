@@ -21,7 +21,7 @@ import os
 import random
 import socket
 import subprocess
-import threading
+import threading  # faultbed: ignore[FB002] - thread identity checks and guards
 import time
 import uuid
 from typing import TYPE_CHECKING, Any, NoReturn

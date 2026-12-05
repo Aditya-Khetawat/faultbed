@@ -200,6 +200,15 @@ class HttpRouter:
             else:
                 # Shielded: a client timeout or crash must not cancel the server's work.
                 response = await asyncio.shield(target.start(request))
+            caller = CURRENT_PROCESS.get()
+            sim.loop.record(
+                "http.request",
+                host=host,
+                method=request.method,
+                path=request.url.path,
+                status=response.status_code,
+                process=caller.name if caller is not None else None,
+            )
             sim.mark_dirty()
             if in_process and choices.chance(
                 f"{kind}.crash_after_effect", faults.crash_after_effect
