@@ -1,8 +1,7 @@
 """The M0 toy program: a few workers, a queue, an event, sleeps and gather.
 
-Run directly to print the trace hash of one simulated run:
-
-    python examples/toy/toy_program.py
+python examples/toy/toy_program.py                                # one run, prints the hash
+faultbed check-determinism examples/toy/toy_program.py:main --runs 10000
 """
 
 from __future__ import annotations
@@ -10,12 +9,10 @@ from __future__ import annotations
 import asyncio
 import random
 
-from faultbed.runtime.loop import SimEventLoop
+from faultbed import Sim, simulate
 
 
-async def main() -> int:
-    loop = asyncio.get_running_loop()
-    assert isinstance(loop, SimEventLoop)
+async def main(sim: Sim) -> int:
     # A fixed-seed generator owned by the program: not a source of nondeterminism.
     rng = random.Random(1234)
     queue: asyncio.Queue[int] = asyncio.Queue()
@@ -27,14 +24,14 @@ async def main() -> int:
         for i in range(20):
             await asyncio.sleep(rng.choice([0.0, 0.5, 1.0, 2.5]))
             await queue.put(i)
-            loop.record("app.produce", item=i)
+            sim.loop.record("app.produce", item=i)
 
     async def consumer(name: str) -> None:
         while True:
             item = await queue.get()
             await asyncio.sleep(rng.choice([0.25, 1.0, 3.0]))
             processed.append(item)
-            loop.record("app.consume", worker=name, item=item)
+            sim.loop.record("app.consume", worker=name, item=item)
             queue.task_done()
 
     async def starter() -> None:
@@ -52,14 +49,12 @@ async def main() -> int:
 
 def run_once() -> tuple[int, str, float]:
     """Run the toy program once; return (result, trace hash, final virtual time)."""
-    loop = SimEventLoop()
-    try:
-        result = loop.run_until_complete(main())
-        return result, loop.trace.hexdigest(), loop.time()
-    finally:
-        loop.close()
+    result = simulate(main, seed=0)
+    assert result.ok, result.failure
+    assert result.value is not None
+    return result.value, result.trace_hash, result.virtual_time
 
 
 if __name__ == "__main__":
-    result, digest, vtime = run_once()
-    print(f"result={result} virtual_time={vtime} hash={digest}")
+    value, digest, vtime = run_once()
+    print(f"result={value} virtual_time={vtime} hash={digest}")

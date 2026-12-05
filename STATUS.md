@@ -1,37 +1,47 @@
 # Status
 
-## Current milestone: M0 (setup, prior-art check, event-loop spike): acceptance checks met
+## Current milestone: M1 (deterministic runtime core): acceptance checks met
 
-### Session 2026-12-05
+### Session 2026-12-05 (M1)
 
 **Done**
-- Name check: `seedbed` is taken on PyPI, so the human chose **faultbed**, which is free on PyPI.
-- Prior-art survey, in `docs/prior-art.md` with a summary table in the README. No tool combines goals 1–4. Generic asyncio DST is crowded (7+ alpha libraries in 2026), so the pitch is now application-level fault models, the LLM boundary, FIFO-only scheduling and Hypothesis. The human approved continuing.
-- Repo: `uv` project (hatchling build), Apache-2.0, ruff, mypy (`--strict` on `faultbed.core`/`faultbed.runtime`), pre-commit (all hooks pass), GitHub Actions CI (lint and type-check; tests on 3.12/3.13 × Ubuntu/Windows with coverage; a perf job without coverage; a determinism job). Pushed to https://github.com/Aditya-Khetawat/faultbed; all jobs green on `0ff7290`.
-- ADR-0001 (never reorder the ready queue).
-- Spike, written tests first:
-  - `faultbed.runtime.loop.SimEventLoop`: FIFO ready queue, a `(when, seq)` timer heap, virtual clock jumps, deadlock detection, inline `run_in_executor(None, ...)`, `UnsupportedInSimulation` for all network, subprocess, fd and signal methods, per-loop deterministic task names, async-generator hooks.
-  - `faultbed.core.trace.Trace`: canonical JSON lines with an incremental BLAKE2b-256 hash.
-  - Private asyncio usage is isolated in `runtime/_compat.py`, with one test per hook.
-- Tests: 31 pass on Python 3.12.4 and 3.13.18 (Windows, local). They include a differential test showing the zero-delay callback order equals real asyncio's.
+- `ChoiceSource` in `core/choices.py`: `SeededChoices`, `HypothesisChoices` and `ReplayChoices`, with `LatencyDist` (discrete) and `chance()`. Index 0 is always the benign option (ADR-0004). Every choice is recorded and traced; replay checks the kind and n at each step.
+- Replay artifact in `core/artifact.py`: the JSON stores the choice table, versions, config, the expected trace hash and the failure.
+- Determinism patches in `runtime/patches.py`, with ADR-0002: time-machine for wall-clock time (C level, so captured imports are covered); faultbed's own `monotonic`/`perf_counter`; seeded `random`, unseeded `Random()`, `os.urandom`, `SystemRandom`/`secrets`, `uuid1`/`uuid4`, `os.getpid`; GC paused. Everything is restored exactly.
+- Forbidden-API guards: sockets, DNS, threads, subprocess, `os.system`, `os.fork` and `time.sleep` raise `UnsupportedInSimulation` with guidance.
+- Processes with crash and restart in `runtime/process.py`, with ADR-0003. Ownership goes through a context variable. Kill drops all callbacks of the dead incarnation (no cleanup runs). Graceful cancels its tasks. Restart comes after a chosen delay, with a new pid. `crash_current_process()` provides crash points.
+- `Sim` facade in `sim.py`: `simulate`, `replay`, `check_determinism`, `SimResult.to_artifact`. The `faultbed` CLI has `run`, `replay` and `check-determinism` (argparse for now; typer in M3).
+- `SimEventLoop` fidelity fixes, found by the new differential tests:
+  - A traceback cycle through the loop's frame kept finished tasks alive, so "exception never retrieved" was reported late.
+  - Task tracking now uses weak references, so tracing never extends a task's lifetime.
+- Tests: **119 pass** on Python 3.12, including 1 slow test (the 10,000-program fuzz, about 25 s). They cover:
+  - **asyncio conformance (brief §6):** 17 scenarios. Each runs on `SimEventLoop` *and* on asyncio's own `SelectorEventLoop` driven by a virtual-clock selector, and the timestamped logs must be identical.
+  - **Differential fuzzing:** 500 random programs in the default suite and **10,000** in the slow suite; all logs are identical to real asyncio's.
+  - Patches, guards, processes, choices (including Hypothesis shrinking a full `Sim` run and exact replay of the shrunk run), artifacts and the CLI.
+- Docs: `docs/concepts.md`, `docs/limitations.md`, ADR-0002/0003/0004; README "What works today" (its snippet was verified by running it).
 
-**M0 acceptance (measured locally on Windows, Python 3.12.4)**
+**M1 acceptance**
 
-| Criterion | Target | Measured |
-|---|---|---|
-| Toy-program trace hash over 1,000 runs | identical | 1 distinct hash in 1,000 runs (0.87 s total); also identical across processes with `PYTHONHASHSEED` 0/1/12345 |
-| 10 virtual hours of sleeps | < 1 wall second | median 0.455 s over 5 runs (max 0.470 s): 4 concurrent heartbeat loops, about 72,000 loop iterations; a speed-up of about 79,000× |
+| Criterion | Result |
+|---|---|
+| All asyncio conformance tests in §6 pass | 17/17, each checked against asyncio's own loop; plus 10,000 random programs with identical logs |
+| `check-determinism` gives 10,000 identical hashes on the examples | toy: 10,000 runs, 1 hash (11.9 s); crashy_worker: 10,000 runs × 5 seeds, 1 hash each (11–13 s per seed); identical across processes with `PYTHONHASHSEED` 0/1/999 |
+| Replaying from the choice sequence reproduces the trace exactly | yes: tests compare full trace lines, including the Hypothesis-shrunk run, and every `check-determinism` replays its first run |
+| Using a forbidden API raises a clear error | yes: 7 guard tests plus 29 loop methods; inside a `Sim` the failure is reported as `UnsupportedInSimulation` with a fix hint |
 
-The speed margin is about 2×. Under coverage the same test takes 1.6–1.9 s, so it is marked `perf` and runs in its own CI job without coverage. The first CI run failed for exactly this reason.
+**Things learned (recorded in docs/limitations.md)**
+- `asyncio.all_tasks()` returns a set ordered by memory address. Even `asyncio.run()` cancels leftover tasks in that order, which is nondeterministic on real asyncio. faultbed's own teardown uses creation order.
+- `random.Random()` with no seed reads OS entropy at C level, not through `os.urandom`, so it needed its own patch.
+- Python 3.11+ keeps a traceback's caller frames alive (`f_back` is materialised when the frame exits). Any helper that runs callbacks must drop its references before returning, as asyncio's `Handle._run` does.
 
-**Known gaps (to address in M1)**
-- Task completion is traced by scanning live tasks after every iteration, which is O(live tasks) per step. That's fine for now; revisit when apps have thousands of tasks.
-- No determinism patches yet (`time.time`, `datetime`, `random`, `uuid`, `os.urandom`, ...). Only `loop.time()` is virtual.
-- No `ChoiceSource`, processes, replay artifact or `check-determinism` CLI yet.
-- A deadlocked run leaves its main task pending, so asyncio prints "Task was destroyed but it is pending!" at garbage collection. Decide in M1 whether to cancel leftovers on close.
-- On this machine, `uv python install 3.13` reports an error about a minor-version link, but the interpreter works.
+- Test-harness bug, now fixed: the reference loop (asyncio's `SelectorEventLoop`) builds a self-pipe with `socket.socketpair()`, which on Windows is a real localhost TCP connection. 10,000 loops exhausted ephemeral ports, and `accept()` hung intermittently. The reference loop now has no self-pipe. faultbed itself uses no sockets.
 
-**Next: M1** (deterministic runtime core): the three `ChoiceSource` implementations, determinism patches and forbidden-API guards, processes with crash/restart, replay artifacts, the full asyncio conformance suite (section 6 of the brief), and `check-determinism` with 10,000 runs.
+**Known gaps**
+- The per-step `task.finish` scan is O(live tasks). Revisit if M2 apps have thousands of tasks.
+- Graceful-crash cleanup can overlap a quick restart (the delay is counted from the crash).
+- The CLI is argparse. The brief's typer `cli` extra comes in M3 with `lint` and `report`.
+
+**Next: M2** (simulated infrastructure): ASGI in-process with N workers, the outbound HTTP router, the event source (webhooks), queue, KV, SimDB (SQLite) with yield points, the fault engine and invariants. Done when planted bugs 1–7 are found by a seed sweep and every `fixed/` version passes. `httpx` will be added as a dependency then (allowed by the brief).
 
 **Open questions for the human**
 - None right now.

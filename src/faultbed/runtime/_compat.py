@@ -17,6 +17,10 @@ def run_handle(handle: asyncio.Handle) -> None:
     handle's ``contextvars.Context`` and calls ``loop.call_exception_handler`` on error.
     """
     handle._run()
+    # A traceback raised inside the callback keeps this frame alive (Python 3.11+ links
+    # f_back on exit). Drop the handle so it cannot form task -> exception -> frame ->
+    # handle -> task cycles, exactly as Handle._run does with ``self = None``.
+    del handle
 
 
 def set_running_loop(loop: asyncio.AbstractEventLoop | None) -> None:
@@ -26,6 +30,20 @@ def set_running_loop(loop: asyncio.AbstractEventLoop | None) -> None:
 
 def get_running_loop_or_none() -> asyncio.AbstractEventLoop | None:
     return asyncio.events._get_running_loop()
+
+
+# ``random.SystemRandom`` (and so ``secrets``) reads entropy through ``random._urandom``,
+# a reference to os.urandom captured when the random module was imported.
+RANDOM_URANDOM_ATTR = "_urandom"
+
+
+def silence_destroy_pending(task: asyncio.Task[object]) -> None:
+    """Stop asyncio logging "Task was destroyed but it is pending!" for this task.
+
+    Used for tasks of a process killed with ``kill -9`` semantics: they are abandoned on
+    purpose and never resume.
+    """
+    task._log_destroy_pending = False  # type: ignore[attr-defined]
 
 
 # ``asyncio.TimerHandle.cancel()`` calls ``loop._timer_handle_cancelled(handle)`` on the

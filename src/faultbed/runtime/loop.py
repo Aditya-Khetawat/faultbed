@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING, Any, NoReturn, TypeVar, TypeVarTuple, Unpack, 
 from faultbed.core.errors import SimulationDeadlock, UnsupportedInSimulation
 from faultbed.core.trace import Trace
 from faultbed.runtime import _compat
+from faultbed.runtime.context import CURRENT_PROCESS
 
 if TYPE_CHECKING:
     import concurrent.futures
@@ -56,7 +57,9 @@ class SimEventLoop(asyncio.AbstractEventLoop):
         self._timers: list[tuple[float, int, asyncio.TimerHandle]] = []
         self._timer_seq = itertools.count()
         self._task_seq = itertools.count(1)
-        self._live_tasks: dict[asyncio.Task[Any], str] = {}
+        # Weak, so tracing never extends a task's lifetime (that would change when asyncio
+        # reports "exception was never retrieved" or "destroyed but pending").
+        self._live_tasks: dict[weakref.ref[asyncio.Task[Any]], str] = {}
         self._iterations = 0
         self._stopping = False
         self._closed = False
@@ -69,6 +72,10 @@ class SimEventLoop(asyncio.AbstractEventLoop):
             weakref.WeakKeyDictionary()
         )
         self._asyncgens_shutdown_called = False
+        #: Called with the new virtual time whenever the clock jumps (determinism patches).
+        self.on_clock_advance: Callable[[float], None] | None = None
+        # Set once any process incarnation is killed; enables the per-callback check.
+        self._killed_any = False
 
     # -- clock ---------------------------------------------------------------------------
 
@@ -153,14 +160,27 @@ class SimEventLoop(asyncio.AbstractEventLoop):
             task = factory(self, coro, context=context)
             task.set_name(name)
         parent = asyncio.current_task(self) if self.is_running() else None
-        self._live_tasks[task] = name
+        self._live_tasks[weakref.ref(task)] = name
+        owner = CURRENT_PROCESS.get() if context is None else context.get(CURRENT_PROCESS)
+        if owner is not None:
+            owner.tasks[task] = None
         self.trace.record(
             "task.create",
             t=self._time,
             task=name,
             parent=parent.get_name() if parent is not None else None,
+            process=owner.name if owner is not None else None,
         )
         return task
+
+    def tasks_in_creation_order(self) -> list[asyncio.Task[Any]]:
+        """Unfinished tasks created on this loop, oldest first (unlike ``all_tasks()``,
+        whose set order depends on memory addresses)."""
+        return [t for ref in self._live_tasks if (t := ref()) is not None and not t.done()]
+
+    def note_killed_incarnation(self) -> None:
+        """A process incarnation was killed: from now on, drop callbacks that belong to it."""
+        self._killed_any = True
 
     def set_task_factory(self, factory: _TaskFactory | None) -> None:
         if factory is not None and not callable(factory):
@@ -251,6 +271,8 @@ class SimEventLoop(asyncio.AbstractEventLoop):
             if when > self._time:
                 self._time = when
                 self.trace.record("clock.advance", t=when)
+                if self.on_clock_advance is not None:
+                    self.on_clock_advance(when)
 
         now = self._time
         ready = self._ready
@@ -259,24 +281,43 @@ class SimEventLoop(asyncio.AbstractEventLoop):
             if not timer.cancelled():
                 ready.append(timer)
 
+        check_killed = self._killed_any
         for _ in range(len(ready)):
             handle = ready.popleft()
             if not handle.cancelled():
+                if check_killed:
+                    owner = handle.get_context().get(CURRENT_PROCESS)
+                    if owner is not None and owner.killed:
+                        handle = None  # type: ignore[assignment]
+                        continue  # kill -9: work of a dead process never runs again
                 _compat.run_handle(handle)
+            # Drop the reference now, as BaseEventLoop does: otherwise a finished task
+            # outlives its last step and "exception never retrieved" is reported late.
+            handle = None  # type: ignore[assignment]
 
         self._iterations += 1
         self._record_finished_tasks()
 
     def _record_finished_tasks(self) -> None:
-        finished = [(task, name) for task, name in self._live_tasks.items() if task.done()]
-        for task, name in finished:
-            del self._live_tasks[task]
-            # Never call task.exception() here: it would silence "exception never retrieved".
-            outcome = "cancelled" if task.cancelled() else "done"
+        finished: list[tuple[weakref.ref[asyncio.Task[Any]], str, str]] = []
+        for ref, name in self._live_tasks.items():
+            task = ref()
+            if task is None:
+                finished.append((ref, name, "freed"))
+            elif task.done():
+                # Never call task.exception(): it would silence "exception never retrieved".
+                finished.append((ref, name, "cancelled" if task.cancelled() else "done"))
+        task = None
+        for ref, name, outcome in finished:
+            del self._live_tasks[ref]
             self.trace.record("task.finish", t=self._time, task=name, outcome=outcome)
 
     def _raise_deadlock(self) -> NoReturn:
-        pending = [name for task, name in self._live_tasks.items() if not task.done()]
+        pending = [
+            name
+            for ref, name in self._live_tasks.items()
+            if (task := ref()) is not None and not task.done()
+        ]
         raise SimulationDeadlock(
             f"deadlock at virtual t={self._time:.6f}s: no callbacks are ready and no timers "
             f"are pending, but these tasks are still waiting: {', '.join(pending) or '(none)'}"
@@ -394,6 +435,95 @@ class SimEventLoop(asyncio.AbstractEventLoop):
     def set_debug(self, enabled: bool) -> None:
         self._debug = enabled
 
+    # -- methods that cannot be simulated (reasons in _UNSUPPORTED below) ----------------
+
+    def create_connection(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("create_connection")
+
+    def create_server(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("create_server")
+
+    def create_unix_connection(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("create_unix_connection")
+
+    def create_unix_server(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("create_unix_server")
+
+    def create_datagram_endpoint(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("create_datagram_endpoint")
+
+    def connect_accepted_socket(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("connect_accepted_socket")
+
+    def start_tls(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("start_tls")
+
+    def sendfile(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("sendfile")
+
+    def sock_recv(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("sock_recv")
+
+    def sock_recv_into(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("sock_recv_into")
+
+    def sock_recvfrom(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("sock_recvfrom")
+
+    def sock_recvfrom_into(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("sock_recvfrom_into")
+
+    def sock_sendall(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("sock_sendall")
+
+    def sock_sendto(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("sock_sendto")
+
+    def sock_connect(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("sock_connect")
+
+    def sock_accept(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("sock_accept")
+
+    def sock_sendfile(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("sock_sendfile")
+
+    def getaddrinfo(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("getaddrinfo")
+
+    def getnameinfo(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("getnameinfo")
+
+    def subprocess_exec(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("subprocess_exec")
+
+    def subprocess_shell(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("subprocess_shell")
+
+    def connect_read_pipe(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("connect_read_pipe")
+
+    def connect_write_pipe(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("connect_write_pipe")
+
+    def add_reader(self, *args: Any, **kwargs: Any) -> NoReturn:  # type: ignore[override]
+        _unsupported("add_reader")
+
+    def remove_reader(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("remove_reader")
+
+    def add_writer(self, *args: Any, **kwargs: Any) -> NoReturn:  # type: ignore[override]
+        _unsupported("add_writer")
+
+    def remove_writer(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("remove_writer")
+
+    def add_signal_handler(self, *args: Any, **kwargs: Any) -> NoReturn:  # type: ignore[override]
+        _unsupported("add_signal_handler")
+
+    def remove_signal_handler(self, *args: Any, **kwargs: Any) -> NoReturn:
+        _unsupported("remove_signal_handler")
+
 
 # -- methods that cannot be simulated ---------------------------------------------------------
 
@@ -438,13 +568,5 @@ _UNSUPPORTED: dict[str, str] = {
 }
 
 
-def _make_unsupported(name: str, reason: str) -> Callable[..., NoReturn]:
-    def unsupported(self: SimEventLoop, *args: Any, **kwargs: Any) -> NoReturn:
-        raise UnsupportedInSimulation(f"loop.{name}() is not supported: {reason}.")
-
-    unsupported.__name__ = unsupported.__qualname__ = name
-    return unsupported
-
-
-for _name, _reason in _UNSUPPORTED.items():
-    setattr(SimEventLoop, _name, _make_unsupported(_name, _reason))
+def _unsupported(name: str) -> NoReturn:
+    raise UnsupportedInSimulation(f"loop.{name}() is not supported: {_UNSUPPORTED[name]}.")

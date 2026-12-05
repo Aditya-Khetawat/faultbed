@@ -14,6 +14,14 @@ class UnsupportedInSimulation(FaultbedError, RuntimeError):
     """
 
 
+class ReplayDivergence(FaultbedError):
+    """During replay, the program asked for a different choice than the one recorded."""
+
+
+class ReplayMismatch(FaultbedError):
+    """A replay finished, but its trace hash differs from the recorded one."""
+
+
 class SimulationDeadlock(FaultbedError, RuntimeError):
     """Nothing is ready and no timer is pending, but the simulation has not finished.
 

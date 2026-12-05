@@ -6,7 +6,38 @@ A webhook is delivered twice and the customer is charged twice. A `subscription.
 
 These bugs pass code review and CI because ordinary tests run one schedule: the happy, in-order, no-crash one. faultbed runs your **unmodified** async code inside a simulated world. Time is virtual. HTTP calls, database statements, webhook deliveries, queue messages, LLM calls and crashes are all timed from a seed. Invariants are checked after every step, and any failure replays exactly and shrinks to a minimal schedule.
 
-> **Status: pre-alpha (milestone M0).** Only the core event-loop spike exists. Nothing below the "Planned API" heading works yet. Progress is tracked in [STATUS.md](STATUS.md).
+> **Status: pre-alpha (milestone M1 done).** The deterministic runtime core works: virtual-time event loop, seeded/Hypothesis/replay choices, time and randomness patches, guards, processes with crash/restart, replay artifacts and `faultbed check-determinism`. The simulated infrastructure in the "Planned API" section (ASGI, webhooks, DB, invariants, `@sim_test`) is M2–M3 and does not exist yet. Progress is tracked in [STATUS.md](STATUS.md).
+
+## What works today
+
+```python
+import asyncio
+from faultbed import LatencyDist, Sim, simulate
+
+
+async def main(sim: Sim) -> int:
+    balance = {"v": 100}
+
+    async def withdraw(amount: int) -> None:
+        await asyncio.sleep(sim.choices.latency("request", LatencyDist.uniform(0, 1, 11)))
+        current = balance["v"]  # read...
+        await asyncio.sleep(sim.choices.latency("db", LatencyDist.uniform(0, 1, 11)))
+        balance["v"] = current - amount  # ...modify-write across an await
+
+    await asyncio.gather(withdraw(30), withdraw(50))
+    assert balance["v"] == 20, f"lost update: {balance['v']}"
+    return balance["v"]
+
+
+failing = next(r for seed in range(100) if not (r := simulate(main, seed=seed)).ok)
+failing.to_artifact("lost_update").save(".faultbed/lost_update.json")  # exact replay
+```
+
+```
+faultbed run path/to/file.py:main --seed 3 --save run.json
+faultbed replay run.json
+faultbed check-determinism path/to/file.py:main --runs 10000
+```
 
 ## What makes faultbed different
 
@@ -66,7 +97,7 @@ The full survey, with sources and caveats, is in [docs/prior-art.md](docs/prior-
 - The database is SQLite with SQLite semantics. faultbed does not claim Postgres isolation behaviour.
 - The webhook fault model is generic. It does not faithfully model any specific vendor.
 
-More detail will go in `docs/limitations.md` as features land.
+Full list: [docs/limitations.md](docs/limitations.md). Concepts: [docs/concepts.md](docs/concepts.md).
 
 ## License
 

@@ -21,7 +21,13 @@ classifiers = [
 ]
 # Runtime dependencies are deliberately empty until a milestone needs one.
 # Allowed by the brief: hypothesis, httpx, time-machine (and jinja2/typer as extras).
-dependencies = []
+dependencies = [
+    "hypothesis>=6.100",
+    "time-machine>=2.14",
+]
+
+[project.scripts]
+faultbed = "faultbed.cli:main"
 
 [dependency-groups]
 dev = [

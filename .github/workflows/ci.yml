@@ -52,7 +52,11 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
       - run: uv sync --python 3.12
-      - name: Toy program hash is identical across processes
+      - name: 10,000 identical trace hashes per example (M1 acceptance)
+        run: |
+          uv run faultbed check-determinism examples/toy/toy_program.py:main --runs 10000
+          uv run faultbed check-determinism examples/crashy_worker/crashy_worker.py:main --runs 10000 --seed 3
+      - name: Identical hashes across processes and hash seeds
         run: |
           for seed in 0 1 2 3 12345; do
             PYTHONHASHSEED=$seed uv run python examples/toy/toy_program.py
