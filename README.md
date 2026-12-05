@@ -6,7 +6,7 @@ A webhook is delivered twice and the customer is charged twice. A `subscription.
 
 These bugs pass code review and CI because ordinary tests run one schedule: the happy, in-order, no-crash one. faultbed runs your **unmodified** async code inside a simulated world. Time is virtual. HTTP calls, database statements, webhook deliveries, queue messages, LLM calls and crashes are all timed from a seed. Invariants are checked after every step, and any failure replays exactly and shrinks to a minimal schedule.
 
-> **Status: pre-alpha (milestone M1 done).** The deterministic runtime core works: virtual-time event loop, seeded/Hypothesis/replay choices, time and randomness patches, guards, processes with crash/restart, replay artifacts and `faultbed check-determinism`. The simulated infrastructure in the "Planned API" section (ASGI, webhooks, DB, invariants, `@sim_test`) is M2–M3 and does not exist yet. Progress is tracked in [STATUS.md](STATUS.md).
+> **Status: pre-alpha (milestone M2 done).** The runtime core and the simulated infrastructure work: ASGI workers, outbound HTTP, webhooks, queue, KV and SQLite with seeded faults, plus invariants and liveness checks. Seven planted bugs are found and their fixed versions pass ([examples/planted_bugs](examples/planted_bugs)). The pytest plugin (`@sim_test`), Hypothesis search and shrinking, the HTML report and lint are M3, so the "Planned API" section below is still partly ahead of the code. Progress is tracked in [STATUS.md](STATUS.md).
 
 ## What works today
 

@@ -22,6 +22,7 @@ classifiers = [
 # Runtime dependencies are deliberately empty until a milestone needs one.
 # Allowed by the brief: hypothesis, httpx, time-machine (and jinja2/typer as extras).
 dependencies = [
+    "httpx>=0.27",
     "hypothesis>=6.100",
     "time-machine>=2.14",
 ]
@@ -36,6 +37,7 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.13",
     "pre-commit>=4",
+    "fastapi>=0.115",
 ]
 
 [build-system]
@@ -68,7 +70,10 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["ASYNC"]
+"tests/**" = ["ASYNC", "TC"]
+# Example apps are FastAPI services: FastAPI resolves annotations such as Request at runtime,
+# so imports must not move under TYPE_CHECKING. try/except/pass reads better in scenarios.
+"examples/**" = ["TC", "SIM105"]
 
 [tool.mypy]
 python_version = "3.12"

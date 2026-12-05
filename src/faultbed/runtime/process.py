@@ -43,6 +43,7 @@ class Process:
         pids: Iterator[int],
         restart_delay: LatencyDist = DEFAULT_RESTART_DELAY,
         on_error: Callable[[Process, BaseException], None] | None = None,
+        on_pending: Callable[[str, int], None] | None = None,
     ) -> None:
         self.name = name
         self.factory = factory
@@ -59,6 +60,8 @@ class Process:
         self._choices = choices
         self._pids = pids
         self._on_error = on_error
+        self._on_pending = on_pending
+        self._restart_pending = False
 
     @property
     def running(self) -> bool:
@@ -72,12 +75,16 @@ class Process:
         return [t for t in self.incarnation.tasks if not t.done()]
 
     def start(self) -> None:
+        if self._restart_pending:
+            self._restart_pending = False
+            if self._on_pending is not None:
+                self._on_pending(f"restart:{self.name}", -1)
         if self.closed or self.running:
             return
         self.incarnations += 1
         inc = Incarnation(process=self, number=self.incarnations, pid=next(self._pids))
         self.incarnation = inc
-        ctx = contextvars.Context()
+        ctx = inc.context
         ctx.run(CURRENT_PROCESS.set, inc)
         self._loop.record("process.start", process=self.name, incarnation=inc.number, pid=inc.pid)
         coro = ctx.run(self._root, inc)
@@ -115,6 +122,8 @@ class Process:
         self.incarnation = None
         self._loop.record("process.crash", process=self.name, incarnation=inc.number, mode=mode)
         owned = [t for t in inc.tasks if not t.done()]
+        for hook in inc.on_crash:
+            hook()
         if mode == "kill":
             inc.killed = True
             self._loop.note_killed_incarnation()
@@ -127,6 +136,10 @@ class Process:
         if restart and not self.closed:
             delay = self._choices.latency(f"process.{self.name}.restart_delay", self.restart_delay)
             self._loop.record("process.restart_scheduled", process=self.name, delay=delay)
+            if not self._restart_pending:
+                self._restart_pending = True
+                if self._on_pending is not None:
+                    self._on_pending(f"restart:{self.name}", +1)
             # A fresh context: the restart must not belong to the dead incarnation.
             self._loop.call_later(delay, self.start, context=contextvars.Context())
 

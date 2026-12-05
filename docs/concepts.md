@@ -31,6 +31,22 @@ Every nondeterministic decision is an integer `0 <= v < n` drawn under a descrip
 
 `SimResult.to_artifact(test_id)` stores the choice sequence, the configuration, the versions, the expected trace hash and the failure. `faultbed replay artifact.json` re-runs it and fails loudly if the trace hash differs.
 
-## Faults, invariants and infrastructure *(M2+)*
+## Simulated I/O and faults (M2)
 
-Simulated ASGI workers, outbound HTTP, webhooks, queues, KV and SQLite, each with seeded faults; continuous invariants; and Hypothesis-driven search with shrinking and HTML reports.
+Every simulated operation goes through one primitive, `Sim.io` (ADR-0005). It sleeps for a latency chosen from the component's `LatencyDist`, then has a chance to crash the calling process *before* the effect. It applies the effect atomically, then has a chance to crash *after* the effect (the caller never learns of it). For network operations it may then lose the response, and finally it sleeps for the response latency. Fault rates live in `SimConfig(faults=...)`. Presets include `faults.none()`, `faults.webhooks(...)` and `faults.crashes(rate)`.
+
+| Component | API | Faults |
+|---|---|---|
+| ASGI workers | `api = sim.asgi(app_or_factory, workers=N)`, `api.client()`, `api.url(path)` | worker chosen per request; worker crash fails in-flight requests; dead workers refuse |
+| Outbound HTTP | `sim.http.route(host, handler_or_service)`; every `httpx.AsyncClient` is routed | latency, 503, response lost, client timeouts in virtual time (the server keeps working) |
+| Webhooks | `src = sim.event_source(name, target=url)`, `await src.emit(type, obj)`, `GET <name>.provider.sim/objects/<id>` | at-least-once with backoff; duplicate (may overlap), reorder, delay, drop |
+| Queue | `q = sim.queue(name, visibility_timeout=30)`: `send`, `receive`, `ack`, `extend` | redelivery after the visibility timeout; duplicate delivery; reorder |
+| KV | `sim.kv`: `get`, `set`, `delete`, `set_if_absent`, `compare_and_set`, `incr`, TTL | latency, crash points |
+| SQL | `conn = await sim.db.connect()`: `execute`, `fetchone`, `scalar`, `transaction()`; `sim.db.count(...)` for invariants | per-statement latency, crash before/after effect (open transactions roll back), BUSY retry |
+
+## Invariants and liveness (M2)
+
+- `@sim.invariant` (or `sim.invariant(check)`) runs after every loop step that changed durable state or recorded a side effect (`sim.effect(key)`). A violation stops the run at that virtual instant, and the failure names the invariant.
+- Helpers: `at_most_once(key)`, `exactly_once(key)` (at quiescence), `monotonic(fn)` and `converges_to(actual, expected)` (at quiescence).
+- `await sim.run_until_quiet(max_virtual_time=...)` waits until no infrastructure work is pending, then runs the quiescence checks. `sim.eventually(pred, within=...)` and `await sim.wait_until(pred, timeout=...)` express liveness. Missing the bound is a `liveness` failure.
+- `faultbed.sweep(main, seeds=N, config=...)` runs seeds in order until the first failure. Hypothesis-driven search and shrinking come in M3.

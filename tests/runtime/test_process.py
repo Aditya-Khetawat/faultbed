@@ -162,3 +162,27 @@ def test_restart_delay_comes_from_choices_and_replays() -> None:
     b = Sim.replay_choices(a.choices, main)
     assert b.value == a.value
     assert b.trace_hash == a.trace_hash
+
+
+def test_kill_mid_batch_stops_the_dead_process_callbacks_already_queued() -> None:
+    log: list[str] = []
+
+    async def main(sim: Sim) -> None:
+        async def worker() -> None:
+            async def a() -> None:
+                await asyncio.sleep(1)
+                log.append("a crashes the process")
+                await crash_current_process()
+
+            async def b() -> None:
+                await asyncio.sleep(1)  # same deadline: queued in the same batch as a
+                log.append("b ran after the kill")
+
+            await asyncio.gather(a(), b())
+
+        sim.process("w", worker, restart_delay=LatencyDist.fixed(100))
+        await asyncio.sleep(5)
+
+    result = simulate(main)
+    assert result.ok, result.failure
+    assert log == ["a crashes the process"]

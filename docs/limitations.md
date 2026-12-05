@@ -13,7 +13,16 @@ faultbed makes an async Python program deterministic by controlling its event lo
 | Signals, file-descriptor watching | raises | n/a |
 | `time.sleep(> 0)` | raises | `await asyncio.sleep(...)` |
 
-Real Postgres, Redis or multiple OS processes are out of scope for v0.1. The database will be SQLite with **SQLite semantics** (M2). faultbed does not claim Postgres isolation behaviour.
+Real Postgres, Redis or multiple OS processes are out of scope for v0.1.
+
+## Simulated infrastructure (M2)
+
+- **Database: SQLite semantics only.** `sim.db` is SQLite in WAL mode on a temporary file (ADR-0005): readers see the last committed snapshot, and writers serialise. `SQLITE_BUSY` is retried in virtual time up to `busy_timeout`, and `SQLITE_BUSY_SNAPSHOT` is raised immediately. faultbed does not claim Postgres isolation behaviour: a race that Postgres's `READ COMMITTED` would allow may show up differently, or not at all.
+- **Apps must use faultbed's async DB adapter** (`await sim.db.connect()`). Drivers such as asyncpg or aiosqlite are not shimmed yet; one that opens a socket or a thread fails loudly.
+- **ASGI app instances share Python memory across workers.** Pass a zero-argument factory (`sim.asgi(lambda: make_app(sim), workers=2)`) so that each worker incarnation gets its own app, as in a real deployment. ASGI lifespan events (startup/shutdown) are not run yet.
+- **Synchronous `httpx.Client`** cannot reach simulated services (they are async) and raises with guidance. Other HTTP libraries (aiohttp, requests) are not routed. aiohttp fails at the socket guard.
+- **Webhook and queue fault models are generic**, not models of any specific vendor.
+- **Quiescence is infrastructure-level.** `run_until_quiet()` knows about in-flight I/O, deliveries, queue messages, server work and process restarts, but not about application work that a polling loop will pick up later. Use `sim.wait_until(predicate, timeout=...)` for that.
 
 ## Determinism caveats
 

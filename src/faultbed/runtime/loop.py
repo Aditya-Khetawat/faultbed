@@ -74,6 +74,8 @@ class SimEventLoop(asyncio.AbstractEventLoop):
         self._asyncgens_shutdown_called = False
         #: Called with the new virtual time whenever the clock jumps (determinism patches).
         self.on_clock_advance: Callable[[float], None] | None = None
+        #: Called after every loop iteration (invariant checks, quiescence detection).
+        self.on_iteration_end: Callable[[], None] | None = None
         # Set once any process incarnation is killed; enables the per-callback check.
         self._killed_any = False
 
@@ -281,11 +283,12 @@ class SimEventLoop(asyncio.AbstractEventLoop):
             if not timer.cancelled():
                 ready.append(timer)
 
-        check_killed = self._killed_any
         for _ in range(len(ready)):
             handle = ready.popleft()
             if not handle.cancelled():
-                if check_killed:
+                # Checked per handle, not per batch: a kill earlier in this batch must stop
+                # the dead process's callbacks that are already queued behind it.
+                if self._killed_any:
                     owner = handle.get_context().get(CURRENT_PROCESS)
                     if owner is not None and owner.killed:
                         handle = None  # type: ignore[assignment]
@@ -297,6 +300,12 @@ class SimEventLoop(asyncio.AbstractEventLoop):
 
         self._iterations += 1
         self._record_finished_tasks()
+        if self.on_iteration_end is not None:
+            self.on_iteration_end()
+
+    def has_ready(self) -> bool:
+        """True if callbacks are ready to run at the current virtual instant."""
+        return bool(self._ready)
 
     def _record_finished_tasks(self) -> None:
         finished: list[tuple[weakref.ref[asyncio.Task[Any]], str, str]] = []
@@ -335,7 +344,9 @@ class SimEventLoop(asyncio.AbstractEventLoop):
 
     async def shutdown_asyncgens(self) -> None:
         self._asyncgens_shutdown_called = True
-        closing = list(self._asyncgens)
+        # A generator that is mid-await belongs to a task of a killed process (a zombie that
+        # never resumes): aclose() cannot run it. It is closed with its coroutine later.
+        closing = [ag for ag in self._asyncgens if not getattr(ag, "ag_running", False)]
         self._asyncgens.clear()
         if not closing:
             return

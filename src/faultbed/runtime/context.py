@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     import asyncio
+    from collections.abc import Callable
 
     from faultbed.runtime.process import Process
 
@@ -33,6 +34,10 @@ class Incarnation:
     tasks: weakref.WeakKeyDictionary[asyncio.Task[Any], None] = field(
         default_factory=weakref.WeakKeyDictionary
     )
+    #: The context the incarnation's root task runs in; copy it to run work "inside" it.
+    context: contextvars.Context = field(default_factory=contextvars.Context)
+    #: Called (in order) when the incarnation crashes, e.g. to fail in-flight requests.
+    on_crash: list[Callable[[], None]] = field(default_factory=list)
 
     @property
     def name(self) -> str:

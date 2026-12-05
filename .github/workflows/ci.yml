@@ -30,7 +30,17 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
       - run: uv sync --python ${{ matrix.python }}
-      - run: uv run pytest -m "not perf" --cov --cov-report=term-missing
+      - run: uv run pytest -m "not perf and not slow" --cov --cov-report=term-missing
+
+  slow:
+    # 10,000 random programs vs asyncio's own loop; every planted-bug fixed/ version over
+    # the full seed budget (the false-positive check).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --python 3.12
+      - run: uv run pytest -m slow -v --durations=10
 
   perf:
     # Wall-clock budgets (M0: 10 virtual hours < 1 s), measured without coverage overhead.
