@@ -8,6 +8,7 @@ webhooks, queues, KV, DB) attaches to :class:`Sim` in M2.
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import itertools
 import platform
 import warnings
@@ -257,8 +258,14 @@ def simulate[T](main: Main[T], *, seed: int = 0, config: SimConfig | None = None
     return Sim(SeededChoices(seed), config).run(main)
 
 
-def replay[T](artifact: ReplayArtifact, main: Main[T]) -> SimResult[T]:
-    """Re-run ``main`` with the artifact's recorded choices; the trace hash must match."""
+def replay[T](
+    artifact: ReplayArtifact, main: Main[T], *, config: SimConfig | None = None
+) -> SimResult[T]:
+    """Re-run ``main`` with the artifact's recorded choices; the trace hash must match.
+
+    Artifacts are shared files, so their configuration is not trusted to weaken safety:
+    the guards are always on unless the caller passes ``config`` explicitly.
+    """
     recorded_py = artifact.python_version.rsplit(".", 1)[0]
     if recorded_py != platform.python_version().rsplit(".", 1)[0]:
         warnings.warn(
@@ -266,7 +273,9 @@ def replay[T](artifact: ReplayArtifact, main: Main[T]) -> SimResult[T]:
             f"{platform.python_version()} may differ",
             stacklevel=2,
         )
-    result = Sim.replay_choices(artifact.choices, main, SimConfig.from_dict(artifact.config))
+    if config is None:
+        config = dataclasses.replace(SimConfig.from_dict(artifact.config), guards=True)
+    result = Sim.replay_choices(artifact.choices, main, config)
     if result.trace_hash != artifact.trace_hash:
         raise ReplayMismatch(
             f"replay produced trace hash {result.trace_hash[:16]}..., but the artifact "

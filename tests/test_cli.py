@@ -54,3 +54,44 @@ def test_bad_targets_give_clear_errors() -> None:
         load_target("missing.py:main")
     with pytest.raises(SystemExit, match="no attribute"):
         load_target("faultbed.sim:nope")
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        "/etc/evil.py:main",
+        "../outside.py:main",
+        "C:/x/evil.py:main",
+        "a/../../b.py:main",
+        "x.py:1bad",
+    ],
+)
+def test_artifact_targets_outside_the_project_are_refused(target: str, tmp_path: Path) -> None:
+    from faultbed.cli import check_artifact_target
+
+    with pytest.raises(SystemExit, match=r"refusing|not file|not a module"):
+        check_artifact_target(target, tmp_path)
+
+
+def test_artifact_targets_inside_the_project_are_allowed(tmp_path: Path) -> None:
+    from faultbed.cli import check_artifact_target
+
+    assert check_artifact_target("examples/x.py:main", tmp_path) == "examples/x.py:main"
+    assert check_artifact_target("pkg.mod:main", tmp_path) == "pkg.mod:main"
+
+
+def test_replay_forces_guards_on_even_if_the_artifact_disables_them() -> None:
+    import asyncio
+
+    from faultbed import SimConfig, replay, simulate
+
+    async def main(sim: object) -> None:
+        import time
+
+        await asyncio.sleep(0)
+        time.sleep(0.001)
+
+    art = simulate(main, config=SimConfig(guards=False)).to_artifact("t")
+    assert art.config["guards"] is False
+    with pytest.raises(Exception, match="trace hash"):
+        replay(art, main)  # guards on: time.sleep now fails, so the trace differs

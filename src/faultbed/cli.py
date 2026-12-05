@@ -12,7 +12,7 @@ import importlib
 import importlib.util
 import sys
 import time
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 from faultbed.core.artifact import ReplayArtifact
@@ -68,9 +68,38 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0 if result.ok else 1
 
 
+def check_artifact_target(target: str, root: Path) -> str:
+    """Vet a target that came from an artifact file rather than from the user.
+
+    Artifacts are shared (bug reports), so their ``test_id`` is untrusted input: loading it
+    executes code. A file target must be a relative path that stays inside ``root``; a
+    module target must name an already-importable module. Anything else needs --target.
+    """
+    location, sep, attr = target.rpartition(":")
+    if not sep or not attr.isidentifier():
+        raise SystemExit(f"faultbed: artifact target {target!r} is not file.py:function")
+    if location.endswith(".py"):
+        # Judge the path by both Windows and POSIX rules, whatever this machine is.
+        win, posix = PureWindowsPath(location), PurePosixPath(location)
+        if win.is_absolute() or win.drive or posix.is_absolute() or ".." in win.parts:
+            raise SystemExit(
+                f"faultbed: refusing artifact target {target!r}: it must be a relative path "
+                "inside the current directory. Pass --target explicitly to override."
+            )
+        if not (root / location).resolve().is_relative_to(root.resolve()):
+            raise SystemExit(f"faultbed: refusing artifact target {target!r} outside {root}")
+    elif not all(part.isidentifier() for part in location.split(".")):
+        raise SystemExit(f"faultbed: artifact target {target!r} is not a module path")
+    return target
+
+
 def cmd_replay(args: argparse.Namespace) -> int:
     artifact = ReplayArtifact.load(args.artifact)
-    target = args.target or artifact.test_id
+    if args.target:
+        target = args.target
+    else:
+        target = check_artifact_target(artifact.test_id, Path.cwd())
+        print(f"faultbed: loading target {target} named by the artifact")
     main = load_target(target)
     try:
         result = replay(artifact, main)
