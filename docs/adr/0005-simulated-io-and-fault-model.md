@@ -1,6 +1,6 @@
 # ADR-0005: Simulated I/O, fault model and infrastructure (M2)
 
-- **Status:** Accepted
+- **Status:** Accepted. The deviation from the brief was approved on 2026-12-05 under the human's standing delegation: deviations that do not hurt the core or the scope may be decided independently.
 - **Date:** 2026-12-05
 
 ## Context

@@ -42,7 +42,7 @@ async def test_no_double_charge(sim: Sim) -> None:
     assert sim.db.count("charges", payment_intent="pi_1") == 1
 ```
 
-**4. Run it.**
+**4. Run it.** Your numbers will differ: the search is randomized on each run (use `--faultbed-derandomize` for a fixed one). The shape is the same.
 
 ```
 $ pytest test_billing.py
@@ -59,7 +59,31 @@ E   faultbed.testing.SimulationFailure: faultbed: invariant 'at_most_one_charge'
 
 faultbed ran your unmodified FastAPI handler on two simulated workers, in virtual time. It let the provider deliver the event twice, found a schedule in which both deliveries pass the check before either commits, and shrank 63 fault and timing decisions down to the 4 that matter. Open the `.html` report to see the timeline. `faultbed replay <artifact>` re-runs exactly that failure, byte for byte.
 
-**5. Fix it and run again.** Apply the fix at the bottom of `billing.py` (claim the event and charge in one transaction). The same 200 examples now pass.
+**5. Fix it and run again.** Claim the event and charge in one transaction, so that the claim is atomic. Replace the handler in `billing.py` with:
+
+```python
+    @app.post("/webhooks/stripe")
+    async def stripe_webhook(request: Request) -> dict[str, str]:
+        event = await request.json()
+        conn = await sim.db.connect()
+        try:
+            async with conn.transaction("immediate"):
+                claimed = await conn.execute(
+                    "insert or ignore into processed_events values (?)", (event["id"],)
+                )
+                if claimed.rowcount == 0:
+                    return {"status": "duplicate"}
+                intent = event["data"]["object"]
+                await conn.execute(
+                    "insert into charges (payment_intent, amount) values (?, ?)",
+                    (intent["id"], intent["amount"]),
+                )
+            return {"status": "charged"}
+        finally:
+            await conn.close()
+```
+
+`pytest test_billing.py` now passes all 200 examples.
 
 Other commands:
 

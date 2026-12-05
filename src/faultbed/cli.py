@@ -1,8 +1,8 @@
-"""Command line: ``faultbed run | replay | check-determinism``.
+"""faultbed: run, replay, report, check and lint deterministic simulations.
 
-A TARGET is ``path/to/file.py:function`` or ``package.module:function``, naming an
-``async def main(sim)`` function. (The M3 CLI will move to typer as an optional extra; this
-argparse version keeps the core dependency-free.)
+A TARGET is path/to/file.py:function or package.module:function, naming an
+async def main(sim) function or a @faultbed.sim_test. The CLI uses argparse on purpose:
+it needs no extra dependencies (ADR-0006).
 """
 
 from __future__ import annotations

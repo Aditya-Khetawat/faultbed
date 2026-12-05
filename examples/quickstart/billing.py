@@ -43,17 +43,17 @@ def make_app(sim: Sim) -> FastAPI:
     return app
 
 
-# The fix: claim the event and charge in one transaction, and make the claim atomic.
+# The fix (also in the README): replace the body of the `try:` block above with
 #
-#         async with conn.transaction("immediate"):
-#             claimed = await conn.execute(
-#                 "insert or ignore into processed_events values (?)", (event["id"],)
-#             )
-#             if claimed.rowcount == 0:
-#                 return {"status": "duplicate"}
-#             intent = event["data"]["object"]
-#             await conn.execute(
-#                 "insert into charges (payment_intent, amount) values (?, ?)",
-#                 (intent["id"], intent["amount"]),
-#             )
-#         return {"status": "charged"}
+#            async with conn.transaction("immediate"):
+#                claimed = await conn.execute(
+#                    "insert or ignore into processed_events values (?)", (event["id"],)
+#                )
+#                if claimed.rowcount == 0:
+#                    return {"status": "duplicate"}
+#                intent = event["data"]["object"]
+#                await conn.execute(
+#                    "insert into charges (payment_intent, amount) values (?, ?)",
+#                    (intent["id"], intent["amount"]),
+#                )
+#            return {"status": "charged"}
