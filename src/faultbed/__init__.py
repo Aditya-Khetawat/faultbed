@@ -2,7 +2,7 @@
 
 __version__ = "0.0.1.dev0"
 
-from faultbed import faults, invariants
+from faultbed import faults, invariants, llm
 from faultbed.core.artifact import Failure, ReplayArtifact
 from faultbed.core.choices import (
     Choice,
@@ -21,6 +21,7 @@ from faultbed.core.errors import (
 )
 from faultbed.core.trace import Trace
 from faultbed.invariants import Check, at_most_once, converges_to, exactly_once, monotonic
+from faultbed.llm import tool
 from faultbed.runtime.loop import SimEventLoop
 from faultbed.runtime.process import Process, crash_current_process
 from faultbed.search import SearchResult, search
@@ -74,10 +75,12 @@ __all__ = [
     "exactly_once",
     "faults",
     "invariants",
+    "llm",
     "monotonic",
     "replay",
     "search",
     "sim_test",
     "simulate",
     "sweep",
+    "tool",
 ]

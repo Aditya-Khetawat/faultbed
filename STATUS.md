@@ -1,6 +1,55 @@
 # Status
 
-## Current milestone: M3 (search, shrinking, developer experience): done (shrink target missed by 1.1 points)
+## Current milestone: M4 (LLM and tool boundary): acceptance checks met
+
+### Session 2026-12-06 (M4)
+
+**Done**
+- **Real SDKs run unmodified inside simulations.** Probing showed that `openai` 3.65 and `anthropic` 2.17 build their default clients on `httpx2` (Pydantic's httpx fork), which faultbed's router did not patch: an SDK call hit the DNS guard (it failed loudly, as designed). The router (and recording) now patch every httpx-family transport and convert at the boundary. Both SDKs work with no custom `http_client`, including retries, and runs stay deterministic.
+- `faultbed.llm.Cassette` (strict, replay with a fallback, and record via `recording()`). Matching uses method + URL + canonical JSON body (volatile fields removed) + occurrence index. Responses replay after their recorded latency in virtual time. Only `content-type` headers are kept. `CassetteTransport` streams SSE chunks with their recorded gaps.
+- `ScriptedModel`: speaks the OpenAI Chat Completions and Anthropic Messages APIs (streaming and not) from a policy function. Tool-call ids depend only on the conversation (stable across resume). `req.choose()` expresses model nondeterminism as simulated choices.
+- `@faultbed.tool(effect=...)`: tool calls and side effects in `sim.tool_calls` and the trace, so `at_most_once` works on tools.
+- `examples/agent_refunds`: a checkpointing refund agent (plain OpenAI SDK, no faultbed imports), a committed cassette, a recorder (offline from the policy, or `--live` against any OpenAI-compatible endpoint, such as Ollama), and replay plus exploration scenarios.
+- **Planted bugs 8–10** (agent tool re-executed on resume; lock leaked on cancellation; work outliving the visibility timeout). The planted suite now covers all ten of the brief's bugs. Every one is found, and every fixed version passes 500 seeds in the slow suite.
+- **Minimizer** after a time-boxed Hypothesis shrink (ADR-0007): decisions addressed as `(kind, occurrence)`, singles, then ddmin, then value lowering, all verified by strict replay. It fixed slow, poor shrinks on long runs: `lock_leak_on_cancel` went from 250 to 170 decisions in 44 s, to **250 to 1 in 10 s**.
+- ADR-0007. Docs updated (concepts, limitations, README).
+
+**M4 acceptance**
+
+| Criterion | Result |
+|---|---|
+| An example agent (plain SDK loop) replays offline with an identical trace hash | **Yes:** `examples/agent_refunds`, strict cassette replay, **100 runs, 1 trace hash**, the same answers as recorded (`tests/examples/test_agent_refunds.py`). A LangGraph example was not attempted (the brief says "if feasible"). The plain SDK loop is the core requirement. |
+| Planted bug 8 is found with `ScriptedModel` | **Yes:** found in 5 seed-sweep runs (0.8 s) and by search. Shrunk 55 -> **1** decision: `http.refunds.sim.crash_after_effect` (the agent died right after the refund took effect). |
+| CI runs with no API key | **Yes:** no test needs a key or the network. The cassette was recorded from the scripted policy. |
+
+**M3 shrink criterion, re-measured with the minimizer:** median decision reduction **96.1%** (target 90%; it was 88.9%). `bench/results/shrink.json`:
+
+| Bug | Decisions | Shrunk to | Search wall time |
+|---|---|---|---|
+| `agent_tool_reexecuted_on_resume` | 55 -> 1 | http.refunds.sim.crash_after_effect=850/1000 | 4.8 s |
+| `crash_after_external_call` | 31 -> 1 | http.payments.sim.crash_after_effect=900/1000 | 0.8 s |
+| `double_charge_duplicate_webhook` | 22 -> 1 | webhooks.stripe.duplicate=500/1000 | 5.1 s |
+| `lock_leak_on_cancel` | 250 -> 1 | report.work=9/16 | 10.2 s |
+| `lost_update_counter` | 0 -> 0 | (none needed) | 0.1 s |
+| `missing_outbox` | 28 -> 7 | http.api.sim.latency=25/50, http.api.sim.latency=43/50, db.begin.latency=33/50, db.connect.latency=29/50, db.execute.latency=21/50, db.begin.latency=12/50, db.begin.crash_before_effect=920/1000 | 11.2 s |
+| `out_of_order_subscription` | 20 -> 2 | webhooks.billing.reorder=600/1000, webhooks.billing.reorder_delay=2/60 | 1.2 s |
+| `oversell_inventory` | 0 -> 0 | (none needed) | 0.1 s |
+| `queue_visibility_timeout_double_work` | 92 -> 1 | invoice.render=30/50 | 3.5 s |
+| `retry_without_idempotency_key` | 5 -> 1 | payments.processing=19/40 | 0.1 s |
+
+`missing_outbox` stops at 7. With Hypothesis's shrink time-boxed, the 1-decision version (a crash at commit) is not among the decisions the minimizer starts from. An unbounded Hypothesis shrink found it earlier, at a much higher cost. This trade-off is documented rather than tuned away.
+
+**Known gaps**
+- Only httpx-family clients are routed (the Anthropic SDK's optional aiohttp backend is not).
+- No LangGraph example yet.
+- Through the router, a streamed response arrives whole after its total recorded latency (`CassetteTransport` keeps the per-chunk gaps).
+
+**Next: M5** (bug hunting in real code): choose 5–10 active open-source repositories with async webhooks, billing, queues or agent tool execution; write harnesses; triage every finding by hand; draft reports in `bug-reports/` for you to review and submit (nothing is posted by me); keep `bug-reports/LOG.md` honest, including repositories where nothing was found.
+
+**Open questions for the human**
+- None right now. M5 involves choosing target repositories; I will propose a shortlist with reasons before writing harnesses.
+
+## M3 (search, shrinking, developer experience) (search, shrinking, developer experience): done (shrink target since met in M4: 96.1%)
 
 ### Session 2026-12-05 (M3)
 

@@ -228,3 +228,55 @@ class HypothesisChoices(BaseChoices):
                     raise
                 self.stopped = exc
                 return 0
+
+
+class LenientChoices(BaseChoices):
+    """Replays plain values by position, tolerating a changed program path.
+
+    Used by the minimizer: a value larger than the requested range is clamped, and choices
+    beyond the end are 0 (the benign default). The choices actually made are recorded as
+    usual, so the result can be replayed strictly afterwards.
+    """
+
+    def __init__(self, values: Sequence[int]) -> None:
+        super().__init__()
+        self._values = list(values)
+        self._pos = 0
+
+    def _draw(self, kind: str, n: int) -> int:
+        pos = self._pos
+        self._pos += 1
+        if pos >= len(self._values):
+            return 0
+        return min(self._values[pos], n - 1)
+
+
+class KeyedChoices(BaseChoices):
+    """Answers the k-th choice of each kind from a table; everything else is 0.
+
+    Used by the minimizer: addressing decisions as ``(kind, occurrence)`` instead of by
+    position keeps "the crash at the 3rd db.begin" pinned to that operation even when
+    other changes reorder the program's draws. Values are clamped to the requested range.
+    """
+
+    def __init__(self, table: dict[tuple[str, int], int]) -> None:
+        super().__init__()
+        self._table = dict(table)
+        self._seen: dict[str, int] = {}
+
+    def _draw(self, kind: str, n: int) -> int:
+        k = self._seen.get(kind, 0)
+        self._seen[kind] = k + 1
+        return min(self._table.get((kind, k), 0), n - 1)
+
+
+def keyed(choices: Sequence[Choice]) -> dict[tuple[str, int], int]:
+    """The non-zero decisions of a recorded run as ``{(kind, occurrence): value}``."""
+    seen: dict[str, int] = {}
+    table: dict[tuple[str, int], int] = {}
+    for c in choices:
+        k = seen.get(c.kind, 0)
+        seen[c.kind] = k + 1
+        if c.value:
+            table[(c.kind, k)] = c.value
+    return table

@@ -21,6 +21,8 @@ Real Postgres, Redis or multiple OS processes are out of scope for v0.1.
 - **Apps must use faultbed's async DB adapter** (`await sim.db.connect()`). Drivers such as asyncpg or aiosqlite are not shimmed yet; one that opens a socket or a thread fails loudly.
 - **ASGI app instances share Python memory across workers.** Pass a zero-argument factory (`sim.asgi(lambda: make_app(sim), workers=2)`) so that each worker incarnation gets its own app, as in a real deployment. ASGI lifespan events (startup/shutdown) are not run yet.
 - **Synchronous `httpx.Client`** cannot reach simulated services (they are async) and raises with guidance. Other HTTP libraries (aiohttp, requests) are not routed. aiohttp fails at the socket guard.
+- **LLM SDKs:** only httpx-family clients (`httpx`, `httpx2`) are routed. The Anthropic SDK's optional aiohttp backend, and other HTTP libraries, hit the socket guard. A streamed (SSE) response served through the router arrives whole, after its total recorded latency. Use `CassetteTransport` with your own client to replay the chunk gaps.
+- **Scripted models test how an agent handles model behaviour**, not model quality: the policy decides what the "model" says.
 - **Webhook and queue fault models are generic**, not models of any specific vendor.
 - **Quiescence is infrastructure-level.** `run_until_quiet()` knows about in-flight I/O, deliveries, queue messages, server work and process restarts, but not about application work that a polling loop will pick up later. Use `sim.wait_until(predicate, timeout=...)` for that.
 

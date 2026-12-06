@@ -100,6 +100,29 @@ def _light_init(transport: Any, *args: Any, **kwargs: Any) -> None:
     transport._pool = _NullPool()
 
 
+def _http_modules() -> list[Any]:
+    modules: list[Any] = [httpx]
+    try:
+        import httpx2
+
+        modules.append(httpx2)
+    except ImportError:
+        pass
+    return modules
+
+
+async def _to_httpx(request: Any) -> httpx.Request:
+    """An httpx2 (or other httpx-compatible) request as a plain httpx.Request."""
+    body = await request.aread()
+    return httpx.Request(
+        request.method,
+        str(request.url),
+        headers=list(request.headers.multi_items()),
+        content=body,
+        extensions=dict(request.extensions),
+    )
+
+
 class HttpRouter:
     def __init__(self, sim: Sim) -> None:
         self._sim = sim
@@ -122,26 +145,38 @@ class HttpRouter:
     # -- patching httpx --------------------------------------------------------------------
 
     def install(self) -> None:
+        """Route every httpx-family default transport: ``httpx`` and, if installed, its fork
+        ``httpx2`` (used by the OpenAI and Anthropic SDKs since late 2026)."""
+        for module in _http_modules():
+            self._install_module(module)
+
+    def _install_module(self, module: Any) -> None:
         router = self
+        native = module is httpx
 
-        async def handle_async_request(
-            transport: httpx.AsyncHTTPTransport, request: httpx.Request
-        ) -> httpx.Response:
-            return await router.handle(request)
+        async def handle_async_request(transport: Any, request: Any) -> Any:
+            if native:
+                return await router.handle(request)
+            converted = await _to_httpx(request)
+            response = await router.handle(converted)
+            return module.Response(
+                response.status_code,
+                headers=list(response.headers.multi_items()),
+                content=response.content,
+                request=request,
+            )
 
-        def handle_request(
-            transport: httpx.HTTPTransport, request: httpx.Request
-        ) -> httpx.Response:
+        def handle_request(transport: Any, request: Any) -> Any:
             raise UnsupportedInSimulation(
-                f"synchronous httpx request to {request.url} inside a simulation: simulated "
-                "services are async. Use httpx.AsyncClient."
+                f"synchronous {module.__name__} request to {request.url} inside a simulation: "
+                f"simulated services are async. Use {module.__name__}.AsyncClient."
             )
 
         for cls, name, fn in (
-            (httpx.AsyncHTTPTransport, "handle_async_request", handle_async_request),
-            (httpx.HTTPTransport, "handle_request", handle_request),
-            (httpx.AsyncHTTPTransport, "__init__", _light_init),
-            (httpx.HTTPTransport, "__init__", _light_init),
+            (module.AsyncHTTPTransport, "handle_async_request", handle_async_request),
+            (module.HTTPTransport, "handle_request", handle_request),
+            (module.AsyncHTTPTransport, "__init__", _light_init),
+            (module.HTTPTransport, "__init__", _light_init),
         ):
             self._originals.append((cls, name, cls.__dict__[name]))
             setattr(cls, name, fn)

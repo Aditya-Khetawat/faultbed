@@ -4,51 +4,84 @@
  "max_examples": 300,
  "bugs": [
   {
-   "bug": "crash_after_external_call",
+   "bug": "agent_tool_reexecuted_on_resume",
    "found": true,
-   "examples": 94,
-   "wall_seconds": 2.06,
-   "first_example": 3,
-   "time_to_first": 0.625,
-   "decisions_before": 29,
+   "examples": 188,
+   "wall_seconds": 4.78,
+   "first_example": 83,
+   "time_to_first": 2.258,
+   "decisions_before": 55,
    "decisions_after": 1,
-   "choices_before": 30,
-   "choices_after": 23,
+   "choices_before": 56,
+   "choices_after": 56,
    "verified": true,
    "replays_same_failure": true,
-   "failure": "invariant:at_most_once(charge:order-1)",
+   "failure": "invariant:at_most_once(refund:o-2)",
    "shrunk_decisions": [
-    "http.payments.sim.crash_after_effect=988/1000"
+    "http.refunds.sim.crash_after_effect=850/1000"
+   ]
+  },
+  {
+   "bug": "crash_after_external_call",
+   "found": true,
+   "examples": 99,
+   "wall_seconds": 0.81,
+   "first_example": 9,
+   "time_to_first": 0.142,
+   "decisions_before": 31,
+   "decisions_after": 1,
+   "choices_before": 31,
+   "choices_after": 31,
+   "verified": true,
+   "replays_same_failure": true,
+   "failure": "invariant:at_most_once(charge:order-2)",
+   "shrunk_decisions": [
+    "http.payments.sim.crash_after_effect=900/1000"
    ]
   },
   {
    "bug": "double_charge_duplicate_webhook",
    "found": true,
-   "examples": 749,
-   "wall_seconds": 7.42,
-   "first_example": 7,
-   "time_to_first": 0.282,
-   "decisions_before": 20,
-   "decisions_after": 4,
-   "choices_before": 21,
+   "examples": 567,
+   "wall_seconds": 5.14,
+   "first_example": 90,
+   "time_to_first": 0.772,
+   "decisions_before": 22,
+   "decisions_after": 1,
+   "choices_before": 22,
    "choices_after": 20,
    "verified": true,
    "replays_same_failure": true,
    "failure": "invariant:at_most_one_charge",
    "shrunk_decisions": [
-    "webhooks.stripe.duplicate=500/1000",
-    "webhooks.stripe.delay=1/11",
-    "db.execute.latency=14/50",
-    "db.execute.latency=40/50"
+    "webhooks.stripe.duplicate=500/1000"
+   ]
+  },
+  {
+   "bug": "lock_leak_on_cancel",
+   "found": true,
+   "examples": 281,
+   "wall_seconds": 10.24,
+   "first_example": 5,
+   "time_to_first": 0.134,
+   "decisions_before": 250,
+   "decisions_after": 1,
+   "choices_before": 257,
+   "choices_after": 264,
+   "verified": true,
+   "replays_same_failure": true,
+   "failure": "liveness:every_report_finished",
+   "shrunk_decisions": [
+    "report.work=9/16"
    ]
   },
   {
    "bug": "lost_update_counter",
    "found": true,
    "examples": 3,
-   "wall_seconds": 0.09,
+   "wall_seconds": 0.1,
    "first_example": 1,
-   "time_to_first": 0.041,
+   "time_to_first": 0.042,
    "decisions_before": 0,
    "decisions_after": 0,
    "choices_before": 28,
@@ -61,29 +94,35 @@
   {
    "bug": "missing_outbox",
    "found": true,
-   "examples": 184,
-   "wall_seconds": 2.66,
-   "first_example": 51,
-   "time_to_first": 0.82,
-   "decisions_before": 32,
-   "decisions_after": 1,
-   "choices_before": 41,
-   "choices_after": 35,
+   "examples": 933,
+   "wall_seconds": 11.21,
+   "first_example": 84,
+   "time_to_first": 0.899,
+   "decisions_before": 28,
+   "decisions_after": 7,
+   "choices_before": 31,
+   "choices_after": 26,
    "verified": true,
    "replays_same_failure": true,
    "failure": "invariant:no_email_without_a_user",
    "shrunk_decisions": [
-    "db.execute.crash_before_effect=920/1000"
+    "http.api.sim.latency=25/50",
+    "http.api.sim.latency=43/50",
+    "db.begin.latency=33/50",
+    "db.connect.latency=29/50",
+    "db.execute.latency=21/50",
+    "db.begin.latency=12/50",
+    "db.begin.crash_before_effect=920/1000"
    ]
   },
   {
    "bug": "out_of_order_subscription",
    "found": true,
-   "examples": 128,
-   "wall_seconds": 1.64,
-   "first_example": 19,
-   "time_to_first": 0.251,
-   "decisions_before": 18,
+   "examples": 120,
+   "wall_seconds": 1.25,
+   "first_example": 11,
+   "time_to_first": 0.096,
+   "decisions_before": 20,
    "decisions_after": 2,
    "choices_before": 20,
    "choices_after": 20,
@@ -91,17 +130,17 @@
    "replays_same_failure": true,
    "failure": "invariant:subscription_status_matches_provider",
    "shrunk_decisions": [
-    "webhooks.billing.reorder=802/1000",
-    "webhooks.billing.reorder_delay=46/60"
+    "webhooks.billing.reorder=600/1000",
+    "webhooks.billing.reorder_delay=2/60"
    ]
   },
   {
    "bug": "oversell_inventory",
    "found": true,
    "examples": 3,
-   "wall_seconds": 0.06,
+   "wall_seconds": 0.09,
    "first_example": 1,
-   "time_to_first": 0.018,
+   "time_to_first": 0.039,
    "decisions_before": 0,
    "decisions_after": 0,
    "choices_before": 25,
@@ -112,15 +151,33 @@
    "shrunk_decisions": []
   },
   {
+   "bug": "queue_visibility_timeout_double_work",
+   "found": true,
+   "examples": 231,
+   "wall_seconds": 3.51,
+   "first_example": 3,
+   "time_to_first": 0.039,
+   "decisions_before": 92,
+   "decisions_after": 1,
+   "choices_before": 94,
+   "choices_after": 88,
+   "verified": true,
+   "replays_same_failure": true,
+   "failure": "invariant:at_most_once(invoice:o-3)",
+   "shrunk_decisions": [
+    "invoice.render=30/50"
+   ]
+  },
+  {
    "bug": "retry_without_idempotency_key",
    "found": true,
-   "examples": 32,
-   "wall_seconds": 0.08,
+   "examples": 24,
+   "wall_seconds": 0.11,
    "first_example": 3,
-   "time_to_first": 0.008,
-   "decisions_before": 7,
+   "time_to_first": 0.013,
+   "decisions_before": 5,
    "decisions_after": 1,
-   "choices_before": 7,
+   "choices_before": 6,
    "choices_after": 5,
    "verified": true,
    "replays_same_failure": true,
@@ -130,7 +187,7 @@
    ]
   }
  ],
- "median_decision_reduction": 0.889,
- "median_choice_reduction": 0.048,
+ "median_decision_reduction": 0.961,
+ "median_choice_reduction": 0.0,
  "bugs_with_zero_decisions_at_first_failure": 2
 }

@@ -30,16 +30,19 @@ def load(bug: str, name: str) -> ModuleType:
     return module
 
 
-def test_the_suite_has_bugs_1_to_7() -> None:
+def test_the_suite_has_bugs_1_to_10() -> None:
     assert (
         sorted(
             [
+                "agent_tool_reexecuted_on_resume",
                 "crash_after_external_call",
                 "double_charge_duplicate_webhook",
+                "lock_leak_on_cancel",
                 "lost_update_counter",
                 "missing_outbox",
                 "out_of_order_subscription",
                 "oversell_inventory",
+                "queue_visibility_timeout_double_work",
                 "retry_without_idempotency_key",
             ]
         )
@@ -58,7 +61,7 @@ def test_buggy_version_is_found(bug: str) -> None:
     assert result.found, f"{bug}: not found within {FIND_BUDGET} seeds"
     failure = result.first_failure.failure  # type: ignore[union-attr]
     assert failure is not None
-    assert failure.kind in ("invariant", "exception"), failure
+    assert failure.kind in ("invariant", "exception", "liveness"), failure
 
 
 @pytest.mark.parametrize("bug", BUGS)

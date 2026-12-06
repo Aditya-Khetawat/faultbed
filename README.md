@@ -6,7 +6,7 @@ A webhook is delivered twice and the customer is charged twice. A `subscription.
 
 These bugs pass code review and CI because ordinary tests run one schedule: the happy, in-order, no-crash one. faultbed runs your **unmodified** async code inside a simulated world. Time is virtual. HTTP calls, database statements, webhook deliveries, queue messages, LLM calls and crashes are all timed from a seed. Invariants are checked after every step, and any failure replays exactly and shrinks to a minimal schedule.
 
-> **Status: pre-alpha (milestone M3 done; not yet on PyPI).** It works today: the deterministic runtime, simulated infrastructure (ASGI workers, HTTP, webhooks, queue, KV, SQLite) with seeded faults, invariants, Hypothesis search and shrinking, the pytest plugin, the HTML report, the CLI and the lint. Still to come: the LLM/tool boundary (M4), the real-world bug hunt (M5) and benchmarks plus a release (M6). Progress is tracked in [STATUS.md](STATUS.md).
+> **Status: pre-alpha (milestone M4 done; not yet on PyPI).** It works today: the deterministic runtime, simulated infrastructure (ASGI workers, HTTP, webhooks, queue, KV, SQLite) with seeded faults, invariants, Hypothesis search plus shrinking, the pytest plugin, the HTML report, the CLI, the lint, and the LLM/tool boundary (the OpenAI and Anthropic SDKs unmodified, cassettes, a scripted model, tool tracking). Still to come: the real-world bug hunt (M5) and benchmarks plus a release (M6). Progress is tracked in [STATUS.md](STATUS.md).
 
 ## Quickstart (about five minutes)
 
@@ -101,9 +101,9 @@ pytest --faultbed-examples 1000 --faultbed-derandomize       # bigger, reproduci
 Deterministic simulation for plain asyncio is no longer new: several Python libraries appeared in 2026 (see the comparison below). faultbed aims at the layer above them.
 
 1. **Application-level fault models.** A multi-worker ASGI app (FastAPI or Starlette, unmodified); webhooks with at-least-once delivery, duplicates and reordering; queues with visibility timeouts; a SQL database with a yield point per statement, crash mid-transaction and "commit applied but response lost". Other tools simulate TCP sockets and disks, not these semantics.
-2. **The LLM and tool boundary** *(M4, in progress).* Record and replay through `httpx` transports, a `ScriptedModel` for offline exploration of agent paths, and `@sim.tool` effect tracking.
+2. **The LLM and tool boundary.** The OpenAI and Anthropic SDKs run unmodified inside the simulation. Record an agent's model calls once and replay them offline (identical trace, no API key), or explore paths that were never recorded with a `ScriptedModel`. `@faultbed.tool` turns "refund at most once" into an invariant. See [examples/agent_refunds](examples/agent_refunds).
 3. **No false positives from impossible schedules.** faultbed never reorders asyncio's ready queue ([ADR-0001](docs/adr/0001-no-ready-queue-reordering.md)). Every failure it reports is a run real asyncio could produce under some I/O timing. This was checked against asyncio's own loop on 10,000 random programs.
-4. **Hypothesis as the search and shrinking engine**, so it shares the shrinker you already use for property tests. Seven planted bugs ([examples/planted_bugs](examples/planted_bugs)) are each found in seconds. Each shrunk failure is verified by replay, and every fixed version passes 500 seeds.
+4. **Hypothesis as the search engine, plus a minimizer**, so failures shrink to their cause. All ten planted bugs ([examples/planted_bugs](examples/planted_bugs)) are found in seconds. Most shrink to a single decision, such as *the worker crashed right after the refund took effect*, and each is verified by replay. Every fixed version passes 500 seeds.
 5. **Evidence from real code** *(M5).* Success is judged by bugs that maintainers of real open-source projects confirm. They will be logged honestly in `bug-reports/LOG.md`, including campaigns that find nothing.
 
 ## Prior art

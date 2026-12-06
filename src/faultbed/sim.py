@@ -131,6 +131,8 @@ class Sim:
         self.processes: dict[str, Process] = {}
         #: How many times each side effect (``sim.effect(key)``) happened.
         self.effects: Counter[str] = Counter()
+        #: Every call of a ``@faultbed.tool`` function in this run.
+        self.tool_calls: list[Any] = []
         self._pids = itertools.count(100)
         self._failure: Failure | None = None
         self._error: BaseException | None = None

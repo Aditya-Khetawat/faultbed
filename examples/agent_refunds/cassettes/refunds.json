@@ -1,0 +1,86 @@
+{
+ "version": 1,
+ "volatile": [],
+ "interactions": [
+  {
+   "request": {
+    "method": "POST",
+    "url": "https://api.openai.com/v1/chat/completions",
+    "body": "{\"messages\":[{\"content\":\"Please refund order o-1 (amount 25).\",\"role\":\"user\"}],\"model\":\"support-agent\",\"tools\":[{\"function\":{\"description\":\"Refund an order\",\"name\":\"send_refund\",\"parameters\":{\"properties\":{\"amount\":{\"type\":\"integer\"},\"order_id\":{\"type\":\"string\"}},\"required\":[\"order_id\",\"amount\"],\"type\":\"object\"}},\"type\":\"function\"}]}"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json"
+    },
+    "binary": false,
+    "chunks": [
+     [
+      0.0008,
+      "{\"id\":\"chatcmpl-0a2b267f4216\",\"created\":0,\"model\":\"support-agent\",\"object\":\"chat.completion\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"id\":\"call_0a2b267f4216_0\",\"type\":\"function\",\"function\":{\"name\":\"send_refund\",\"arguments\":\"{\\\"order_id\\\": \\\"o-1\\\", \\\"amount\\\": 25}\"}}]},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":7,\"completion_tokens\":6,\"total_tokens\":13}}"
+     ]
+    ]
+   }
+  },
+  {
+   "request": {
+    "method": "POST",
+    "url": "https://api.openai.com/v1/chat/completions",
+    "body": "{\"messages\":[{\"content\":\"Please refund order o-1 (amount 25).\",\"role\":\"user\"},{\"role\":\"assistant\",\"tool_calls\":[{\"function\":{\"arguments\":\"{\\\"order_id\\\": \\\"o-1\\\", \\\"amount\\\": 25}\",\"name\":\"send_refund\"},\"id\":\"call_0a2b267f4216_0\",\"type\":\"function\"}]},{\"content\":\"re_1\",\"role\":\"tool\",\"tool_call_id\":\"call_0a2b267f4216_0\"}],\"model\":\"support-agent\",\"tools\":[{\"function\":{\"description\":\"Refund an order\",\"name\":\"send_refund\",\"parameters\":{\"properties\":{\"amount\":{\"type\":\"integer\"},\"order_id\":{\"type\":\"string\"}},\"required\":[\"order_id\",\"amount\"],\"type\":\"object\"}},\"type\":\"function\"}]}"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json"
+    },
+    "binary": false,
+    "chunks": [
+     [
+      0.0005,
+      "{\"id\":\"chatcmpl-2405d9fdac17\",\"created\":0,\"model\":\"support-agent\",\"object\":\"chat.completion\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"Done: refund re_1 issued.\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":8,\"completion_tokens\":5,\"total_tokens\":13}}"
+     ]
+    ]
+   }
+  },
+  {
+   "request": {
+    "method": "POST",
+    "url": "https://api.openai.com/v1/chat/completions",
+    "body": "{\"messages\":[{\"content\":\"Refund order o-2, amount 40, it arrived broken.\",\"role\":\"user\"}],\"model\":\"support-agent\",\"tools\":[{\"function\":{\"description\":\"Refund an order\",\"name\":\"send_refund\",\"parameters\":{\"properties\":{\"amount\":{\"type\":\"integer\"},\"order_id\":{\"type\":\"string\"}},\"required\":[\"order_id\",\"amount\"],\"type\":\"object\"}},\"type\":\"function\"}]}"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json"
+    },
+    "binary": false,
+    "chunks": [
+     [
+      0.0003,
+      "{\"id\":\"chatcmpl-121ad2b2e29f\",\"created\":0,\"model\":\"support-agent\",\"object\":\"chat.completion\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"id\":\"call_121ad2b2e29f_0\",\"type\":\"function\",\"function\":{\"name\":\"send_refund\",\"arguments\":\"{\\\"order_id\\\": \\\"o-2\\\", \\\"amount\\\": 40}\"}}]},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":9,\"completion_tokens\":6,\"total_tokens\":15}}"
+     ]
+    ]
+   }
+  },
+  {
+   "request": {
+    "method": "POST",
+    "url": "https://api.openai.com/v1/chat/completions",
+    "body": "{\"messages\":[{\"content\":\"Refund order o-2, amount 40, it arrived broken.\",\"role\":\"user\"},{\"role\":\"assistant\",\"tool_calls\":[{\"function\":{\"arguments\":\"{\\\"order_id\\\": \\\"o-2\\\", \\\"amount\\\": 40}\",\"name\":\"send_refund\"},\"id\":\"call_121ad2b2e29f_0\",\"type\":\"function\"}]},{\"content\":\"re_2\",\"role\":\"tool\",\"tool_call_id\":\"call_121ad2b2e29f_0\"}],\"model\":\"support-agent\",\"tools\":[{\"function\":{\"description\":\"Refund an order\",\"name\":\"send_refund\",\"parameters\":{\"properties\":{\"amount\":{\"type\":\"integer\"},\"order_id\":{\"type\":\"string\"}},\"required\":[\"order_id\",\"amount\"],\"type\":\"object\"}},\"type\":\"function\"}]}"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json"
+    },
+    "binary": false,
+    "chunks": [
+     [
+      0.0004,
+      "{\"id\":\"chatcmpl-7baeb604972b\",\"created\":0,\"model\":\"support-agent\",\"object\":\"chat.completion\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"Done: refund re_2 issued.\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":10,\"completion_tokens\":5,\"total_tokens\":15}}"
+     ]
+    ]
+   }
+  }
+ ]
+}
