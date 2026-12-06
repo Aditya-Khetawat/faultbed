@@ -160,3 +160,40 @@ def test_time_sleep_zero_is_allowed() -> None:
 def test_guards_can_be_disabled() -> None:
     with DeterminismPatches(seed=0, guards=False):
         time.sleep(0.001)
+
+
+def test_anyio_worker_threads_run_inline() -> None:
+    import anyio.to_thread
+
+    from faultbed import simulate
+
+    async def main(sim: object) -> list[object]:
+        def blocking(x: int) -> int:
+            return x * 2
+
+        return [await anyio.to_thread.run_sync(blocking, 21)]
+
+    result = simulate(main)  # type: ignore[arg-type]
+    assert result.ok, result.failure
+    assert result.value == [42]
+
+
+def test_fastapi_sync_endpoints_run_inline() -> None:
+    from fastapi import FastAPI
+
+    from faultbed import Sim, simulate
+
+    app = FastAPI()
+
+    @app.get("/sync")
+    def sync_endpoint() -> dict[str, str]:  # FastAPI runs this via anyio.to_thread
+        return {"ok": "yes"}
+
+    async def main(sim: Sim) -> object:
+        api = sim.asgi(app)
+        async with api.client() as client:
+            return (await client.get("/sync")).json()
+
+    result = simulate(main)
+    assert result.ok, result.failure
+    assert result.value == {"ok": "yes"}

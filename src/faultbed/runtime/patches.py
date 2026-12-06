@@ -191,6 +191,18 @@ class DeterminismPatches:
         self._set(uuid, "getnode", lambda: node)
         self._set(os, "getpid", self._pid)
 
+        # anyio worker threads (Starlette/FastAPI sync endpoints, sync tools in agent
+        # frameworks) run inline, as run_in_executor(None, ...) does (brief §5.4).
+        hook = _compat.anyio_worker_thread_hook()
+        if hook is not None:
+
+            async def run_sync_inline(
+                cls: Any, func: Callable[..., Any], args: tuple[Any, ...], *rest: Any, **kw: Any
+            ) -> Any:
+                return func(*args)
+
+            self._set(hook[0], hook[1], classmethod(run_sync_inline))
+
         if self._guards:
             self._install_guards()
 

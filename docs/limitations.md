@@ -9,6 +9,7 @@ faultbed makes an async Python program deterministic by controlling its event lo
 | Real sockets, DNS (`socket.connect`, `create_connection`, `getaddrinfo`, `loop.create_connection`, `sock_*`, ...) | raises | Route HTTP through the simulated ASGI app or the outbound HTTP router (M2) |
 | OS threads (`threading.Thread.start`, `call_soon_threadsafe` from another thread) | raises | Use tasks |
 | `loop.run_in_executor(<real executor>, ...)`, `set_default_executor` | raises | `run_in_executor(None, ...)` runs the function **inline**, which under-approximates thread-pool concurrency (for example FastAPI's synchronous endpoints) and is noted in the trace |
+| anyio worker threads (`anyio.to_thread.run_sync`: Starlette/FastAPI sync endpoints, sync tools in agent frameworks) | run **inline** | Same under-approximation: two sync endpoints never overlap in a simulation |
 | Subprocesses, `os.system`, `os.fork`, pipes | raises | Fake the command |
 | Signals, file-descriptor watching | raises | n/a |
 | `time.sleep(> 0)` | raises | `await asyncio.sleep(...)` |

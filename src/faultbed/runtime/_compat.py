@@ -46,6 +46,19 @@ def silence_destroy_pending(task: asyncio.Task[object]) -> None:
     task._log_destroy_pending = False  # type: ignore[attr-defined]
 
 
+def anyio_worker_thread_hook() -> tuple[type[object], str] | None:
+    """Where anyio's asyncio backend starts worker threads (``to_thread.run_sync``).
+
+    Patching the backend method, not ``anyio.to_thread.run_sync``, also covers code that
+    imported ``run_sync`` by name. Returns None if anyio is not installed.
+    """
+    try:
+        from anyio._backends._asyncio import AsyncIOBackend
+    except ImportError:
+        return None
+    return AsyncIOBackend, "run_sync_in_worker_thread"
+
+
 # ``asyncio.TimerHandle.cancel()`` calls ``loop._timer_handle_cancelled(handle)`` on the
 # owning loop. SimEventLoop defines that method; its name is fixed by asyncio.
 TIMER_CANCELLED_HOOK = "_timer_handle_cancelled"
