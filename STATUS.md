@@ -1,5 +1,20 @@
 # Status
 
+## Current milestone: M5 (bug hunting in real code): IN PROGRESS (paused 2026-12-07)
+
+**Done so far**
+- Shortlist approved by the human. Group 1 (agents executing tools): `openai/openai-agents-python`, `langchain-ai/langgraph`, `pydantic/pydantic-ai`. Group 2 (job and messaging libraries, using their in-memory test backends): `procrastinate`, `taskiq`, `faststream`. Stretch: `lnbits`. Dropped: polar (needs real Postgres/Redis), arq (inactive), MCP SDK and aiojobs (already hunted by SimLoop), inngest-py (needs an Inngest server).
+- Checked that all six run inside a Sim, deterministically (probe: openai-agents 0.26.2, langgraph 1.2.25, pydantic-ai-slim 2.79.0, procrastinate 3.12.0, taskiq 0.13.0, faststream 0.7.9). This required running anyio worker threads inline (commit `165ac70`).
+- `hunts/` and `bug-reports/LOG.md` created (no findings yet).
+
+**Resume here: openai-agents harness** (`hunts/openai_agents/`). Planned invariants:
+1. each model-issued tool call executes at most once (keyed by `ToolContext.tool_call_id`);
+2. no tool side effect after `Runner.run` returns or raises (no orphan tools);
+3. every request to the model is a valid conversation (each tool call has exactly one result). The ScriptedModel policy validates this as the real API would (400);
+4. no unretrieved task exceptions or pending tasks destroyed (loop exception handler).
+
+Scenario knobs to draw from choices: tool count and parallel calls, `function_tool(timeout=..., timeout_behavior=...)`, `RunConfig(tool_execution=ToolExecutionConfig(max_function_tool_concurrency=...))`, `ModelSettings(retry=ModelRetrySettings(...))`, input guardrails (`run_in_parallel`, tripwire), `Runner.run_streamed` plus cancel. Relevant SDK code: `agents/run_internal/tool_execution.py` (parallel tools around lines 1610–1760, shielded invoke and timeout around 2090–2260 and 2420–2445) and `guardrails.py`. Probe environment: `.../scratchpad/m5probe` (recreate with `uv venv` plus the packages above if the scratchpad is cleared). Every finding must be reproduced with plain asyncio before it is drafted.
+
 ## Current milestone: M4 (LLM and tool boundary): acceptance checks met
 
 ### Session 2026-12-06 (M4)
