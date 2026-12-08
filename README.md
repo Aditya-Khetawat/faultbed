@@ -6,7 +6,7 @@ A webhook is delivered twice and the customer is charged twice. A `subscription.
 
 These bugs pass code review and CI because ordinary tests run one schedule: the happy, in-order, no-crash one. faultbed runs your **unmodified** async code inside a simulated world. Time is virtual. HTTP calls, database statements, webhook deliveries, queue messages, LLM calls and crashes are all timed from a seed. Invariants are checked after every step, and any failure replays exactly and shrinks to a minimal schedule.
 
-> **Status: alpha (0.1.0).** The deterministic runtime, simulated infrastructure (ASGI workers, HTTP, webhooks, queues, KV, SQLite, aiosqlite and so SQLAlchemy async), seeded faults, invariants, Hypothesis search plus shrinking, the pytest plugin, the HTML report, the CLI, the lint, and the LLM/tool boundary all work. The API may still change before 1.0. Measured results: [docs/benchmarks.md](docs/benchmarks.md). Progress: [STATUS.md](STATUS.md).
+> **Status: alpha (0.1.1).** The deterministic runtime, simulated infrastructure (ASGI workers, HTTP, webhooks, queues, KV, SQLite, aiosqlite and so SQLAlchemy async), seeded faults, invariants, Hypothesis search plus shrinking, the pytest plugin, the HTML report, the CLI, the lint, and the LLM/tool boundary all work. The API may still change before 1.0. Measured results: [docs/benchmarks.md](docs/benchmarks.md). Progress: [STATUS.md](STATUS.md).
 
 ## Quickstart (about five minutes)
 
