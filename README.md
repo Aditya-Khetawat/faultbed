@@ -1,5 +1,10 @@
 # faultbed
 
+[![PyPI](https://img.shields.io/pypi/v/faultbed)](https://pypi.org/project/faultbed/)
+[![Python](https://img.shields.io/pypi/pyversions/faultbed)](https://pypi.org/project/faultbed/)
+[![CI](https://github.com/Aditya-Khetawat/faultbed/actions/workflows/ci.yml/badge.svg)](https://github.com/Aditya-Khetawat/faultbed/actions/workflows/ci.yml)
+[![License](https://img.shields.io/pypi/l/faultbed)](LICENSE)
+
 **Deterministic simulation testing for the timing bugs in async Python services and AI agents.**
 
 A webhook is delivered twice and the customer is charged twice. A `subscription.updated` event arrives before `created`. A process crashes after the payment API succeeded but before the result was committed, and the retry pays again. An agent resumes from a checkpoint and re-sends a refund.
@@ -10,7 +15,7 @@ These bugs pass code review and CI because ordinary tests run one schedule: the 
 
 ## Quickstart (about five minutes)
 
-**1. Install.** Python 3.12 or 3.13. FastAPI is needed for this example only.
+**1. Install** [faultbed from PyPI](https://pypi.org/project/faultbed/). Python 3.12 or 3.13. FastAPI is needed for this example only.
 
 ```
 pip install faultbed fastapi pytest
@@ -168,4 +173,4 @@ Full list: [docs/limitations.md](docs/limitations.md). Concepts: [docs/concepts.
 
 ## License
 
-Apache-2.0
+Copyright 2026 Aditya Khetawat. Licensed under the [Apache License, Version 2.0](LICENSE); see also [NOTICE](NOTICE).

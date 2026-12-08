@@ -4,7 +4,7 @@ dynamic = ["version"]
 description = "Deterministic simulation testing for async Python services and AI agents: webhooks, queues, databases and LLM tools under seeded faults, with exact replay and shrinking."
 readme = "README.md"
 license = "Apache-2.0"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.12"
 authors = [{ name = "Aditya Khetawat" }]
 keywords = ["testing", "asyncio", "deterministic-simulation", "fault-injection", "hypothesis", "webhooks", "agents"]
@@ -73,6 +73,7 @@ include = [
     "/README.md",
     "/CHANGELOG.md",
     "/LICENSE",
+    "/NOTICE",
     "/pyproject.toml",
 ]
 
