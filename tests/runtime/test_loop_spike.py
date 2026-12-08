@@ -49,9 +49,18 @@ def test_sleep_advances_virtual_time_without_waiting() -> None:
         await asyncio.sleep(300)
         return loop.time() - start
 
-    wall = time.perf_counter()
     elapsed, _ = run_sim(main)
     assert elapsed == 300
+
+
+# Wall-clock budget: flaky under coverage on slow runners, so CI runs it in the perf job.
+@pytest.mark.perf
+def test_sleep_300_takes_under_half_a_wall_second() -> None:
+    async def main() -> None:
+        await asyncio.sleep(300)
+
+    wall = time.perf_counter()
+    run_sim(main)
     assert time.perf_counter() - wall < 0.5
 
 
