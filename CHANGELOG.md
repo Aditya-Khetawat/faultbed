@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+**HTML failure report, redesigned**
+
+- The page leads with what failed (the invariant or exception), the failure message and the replay command, with a copy button.
+- Decisions are listed in the order they were made. Each links to its trace event and its point on the timeline.
+- The timeline is drawn in event order rather than to scale in virtual time, so events at the same instant no longer pile up. It has a lane for decisions, gridlines where virtual time moves on, and a cursor at the failure. Events after the failure are faded. Long runs scroll sideways instead of being squeezed.
+- Hovering over or tapping a point shows the event under the timeline; clicking it highlights the event in the table.
+- The event table has every event. Task, clock and default-choice events are hidden behind a checkbox, and the filter applies to all of them.
+- Light and dark colour schemes, usable on a phone. Still one self-contained file with no external resources, and the page reads without JavaScript.
+
 ## 0.1.0 (2026-12-08)
 
 The first release.
