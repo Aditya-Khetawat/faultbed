@@ -1,0 +1,21 @@
+{
+ "harness": "langgraph_fanout",
+ "seeds": 2000,
+ "seconds": 17.0,
+ "outcome_kinds": 6,
+ "failures": {},
+ "searches": [
+  {
+   "examples": 917,
+   "seconds": 10,
+   "found": false,
+   "summary": ""
+  },
+  {
+   "examples": 924,
+   "seconds": 9,
+   "found": false,
+   "summary": ""
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+[
+ {
+  "harness": "langgraph_fanout",
+  "seeds": 2000,
+  "seconds": 32.0,
+  "outcome_kinds": 10,
+  "failures": {},
+  "searches": [
+   {
+    "examples": 929,
+    "seconds": 19,
+    "found": false,
+    "summary": ""
+   },
+   {
+    "examples": 892,
+    "seconds": 17,
+    "found": false,
+    "summary": ""
+   }
+  ]
+ },
+ {
+  "harness": "langgraph_agent",
+  "seeds": 1500,
+  "seconds": 42.4,
+  "outcome_kinds": 42,
+  "failures": {},
+  "searches": [
+   {
+    "examples": 625,
+    "seconds": 18,
+    "found": false,
+    "summary": ""
+   },
+   {
+    "examples": 614,
+    "seconds": 17,
+    "found": false,
+    "summary": ""
+   }
+  ]
+ }
+]

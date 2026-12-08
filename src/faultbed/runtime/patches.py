@@ -15,6 +15,7 @@ Everything is restored exactly on exit, in reverse order.
 
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 import gc
 import os
@@ -202,6 +203,23 @@ class DeterminismPatches:
                 return func(*args)
 
             self._set(hook[0], hook[1], classmethod(run_sync_inline))
+
+        # Eager tasks made by calling asyncio.eager_task_factory directly bypass
+        # loop.create_task: give them a deterministic name and let the loop adopt them.
+        real_eager = asyncio.eager_task_factory
+
+        def eager_task_factory(
+            loop: Any, coro: Any, *, name: str | None = None, context: Any = None, **kw: Any
+        ) -> Any:
+            adopt = getattr(loop, "adopt_task", None)
+            if adopt is not None and name is None:
+                name = loop.next_task_name()
+            task = real_eager(loop, coro, name=name, context=context, **kw)
+            if adopt is not None:
+                adopt(task, context)
+            return task
+
+        self._set(asyncio, "eager_task_factory", eager_task_factory)
 
         if self._guards:
             self._install_guards()

@@ -80,6 +80,10 @@ ignore = [
 # so imports must not move under TYPE_CHECKING. try/except/pass reads better in scenarios.
 "examples/**" = ["TC", "SIM105"]
 "bench/**" = ["TC"]
+# Hunting harnesses: frameworks resolve annotations at runtime (ToolContext), and
+# campaign scripts put their own folder on sys.path before importing harnesses.
+"hunts/**" = ["TC", "SIM105", "E402", "E501"]
+"bug-reports/**" = ["E501"]
 # An HTML/CSS template: long lines are markup.
 "src/faultbed/report/html.py" = ["E501"]
 

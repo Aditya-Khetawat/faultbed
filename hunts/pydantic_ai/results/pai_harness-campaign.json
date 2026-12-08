@@ -1,0 +1,43 @@
+{
+ "harness": "pai_harness",
+ "seeds": 3000,
+ "sweep_seconds": 53.5,
+ "outcomes": {
+  "ok: All done.": 982,
+  "raised UsageLimitExceeded": 941,
+  "left early after 1 nodes": 242,
+  "left early after 2 nodes": 229,
+  "left early after 3 nodes": 225,
+  "raised UnexpectedModelBehavior": 217,
+  "left early after 4 nodes": 156,
+  "raised ModelUnavailableError": 5,
+  "raised ModelConnectionError": 3
+ },
+ "failures": {},
+ "searches": [
+  {
+   "seed": 0,
+   "examples": 1097,
+   "seconds": 27,
+   "found": false,
+   "summary": "",
+   "artifact": null
+  },
+  {
+   "seed": 1,
+   "examples": 1102,
+   "seconds": 23,
+   "found": false,
+   "summary": "",
+   "artifact": null
+  },
+  {
+   "seed": 2,
+   "examples": 1098,
+   "seconds": 23,
+   "found": false,
+   "summary": "",
+   "artifact": null
+  }
+ ]
+}

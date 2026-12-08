@@ -186,3 +186,35 @@ def test_kill_mid_batch_stops_the_dead_process_callbacks_already_queued() -> Non
     result = simulate(main)
     assert result.ok, result.failure
     assert log == ["a crashes the process"]
+
+
+def test_eager_tasks_are_named_owned_and_killed_with_their_process() -> None:
+    log: list[str] = []
+
+    async def main(sim: Sim) -> list[str]:
+        async def worker() -> None:
+            loop = asyncio.get_running_loop()
+
+            async def child() -> None:
+                try:
+                    await asyncio.sleep(100)
+                finally:
+                    log.append("child cleanup")  # must not run on kill -9
+
+            task = asyncio.eager_task_factory(loop, child())
+            log.append(task.get_name())
+            await asyncio.sleep(100)
+
+        p = sim.process("w", worker)
+        await asyncio.sleep(1)
+        owned = sorted(t.get_name() for t in p.tasks)
+        p.crash(mode="kill", restart=False)
+        await asyncio.sleep(1)
+        return [*owned, "|", *log]  # snapshot inside the run: zombies are closed after it
+
+    result = simulate(main)
+    assert result.ok, result.failure
+    # owned by the process, a deterministic name, and no cleanup ran during the run
+    assert result.value == ["task-2", "w#1", "|", "task-2"]
+    eager = [e for e in result.trace.events if e["kind"] == "task.create" and e.get("eager")]
+    assert [(e["task"], e["process"]) for e in eager] == [("task-2", "w")]

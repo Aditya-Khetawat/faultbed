@@ -8,14 +8,17 @@ quiescence, and simulated infrastructure (KV, queue, DB, HTTP router, ASGI, webh
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import contextvars
 import dataclasses
+import inspect
 import itertools
 import platform
+import sys
 import time
 import warnings
 from collections import Counter
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, NoReturn, TypeVar, overload
 
@@ -25,6 +28,7 @@ from faultbed.core.errors import ReplayDivergence, ReplayMismatch, SimulationDea
 from faultbed.core.trace import Trace
 from faultbed.faults import Faults, IOFaults
 from faultbed.invariants import Check
+from faultbed.runtime import _compat
 from faultbed.runtime.context import CURRENT_PROCESS, Incarnation
 from faultbed.runtime.loop import SimEventLoop
 from faultbed.runtime.patches import DEFAULT_EPOCH, DeterminismPatches
@@ -516,18 +520,40 @@ class Sim:
                     virtual_time=self.loop.time(),
                     config=self.config,
                 )
-                for proc in self.processes.values():
-                    proc.bury_zombies()
+                self._bury_zombies()
                 self._uninstall_components()
         finally:
             _current = None
-            self.loop.close()
+            with _quiet_dead_coroutines():
+                self.loop.close()
             for fn in reversed(self._cleanups):
                 fn()
         stopped = getattr(self.choices, "stopped", None)
         if stopped is not None:
             raise stopped  # Hypothesis overrun: let Hypothesis discard this example
         return result
+
+    def _bury_zombies(self) -> None:
+        """Close the coroutines of killed processes, quietly.
+
+        Their cleanup code may schedule work (asyncio.create_task in an except block, say),
+        so the loop is marked as running while they close; that work never runs (the
+        process is dead) and its tasks are silenced instead of reported as destroyed.
+        """
+        if not any(p.zombies for p in self.processes.values()):
+            return
+        _compat.set_running_loop(self.loop)
+        try:
+            for proc in self.processes.values():
+                proc.bury_zombies()
+            for task in self.loop.tasks_in_creation_order():
+                _compat.silence_destroy_pending(task)
+                coro = task.get_coro()
+                if coro is not None and hasattr(coro, "close"):
+                    with contextlib.suppress(BaseException):
+                        coro.close()
+        finally:
+            _compat.set_running_loop(None)
 
     async def _main(self, main: Main[T]) -> T:
         return await main(self)
@@ -666,6 +692,28 @@ class Sim:
         cls, choices: list[Choice], main: Main[T], config: SimConfig | None = None
     ) -> SimResult[T]:
         return cls(ReplayChoices(choices), config).run(main)
+
+
+@contextlib.contextmanager
+def _quiet_dead_coroutines() -> Iterator[None]:
+    """While the loop closes, coroutines of killed processes may be finalized (the last
+    reference was a dropped handle) and run cleanup that needs a loop. The run is over and
+    its trace complete, so only those coroutine-finalization errors and "never awaited"
+    warnings are dropped; anything else still reaches the normal hooks."""
+    previous = sys.unraisablehook
+
+    def hook(unraisable: Any) -> None:
+        if inspect.iscoroutine(unraisable.object):
+            return
+        previous(unraisable)
+
+    sys.unraisablehook = hook
+    try:
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", message="coroutine .* was never awaited")
+            yield
+    finally:
+        sys.unraisablehook = previous
 
 
 def simulate[T](main: Main[T], *, seed: int = 0, config: SimConfig | None = None) -> SimResult[T]:

@@ -1,0 +1,18 @@
+{
+ "sweep": {
+  "seeds": 3000,
+  "seconds": 100.7,
+  "outcomes": {
+   "ok": 1091,
+   "raised InputGuardrailTripwireTriggered": 518,
+   "raised ToolTimeoutError": 578,
+   "streamed (immediate)": 361,
+   "streamed (after_turn)": 229,
+   "streamed (none)": 216,
+   "raised APIConnectionError": 3,
+   "raised InternalServerError": 4
+  },
+  "failures": {}
+ },
+ "found": []
+}

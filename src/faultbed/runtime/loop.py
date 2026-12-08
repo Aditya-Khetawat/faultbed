@@ -153,7 +153,7 @@ class SimEventLoop(asyncio.AbstractEventLoop):
         self._check_closed()
         if name is None:
             # asyncio's default "Task-N" uses a process-wide counter; ours is per loop.
-            name = f"task-{next(self._task_seq)}"
+            name = self.next_task_name()
         if self._task_factory is None:
             task: asyncio.Task[_T] = asyncio.Task(coro, loop=self, name=name, context=context)
         else:
@@ -161,19 +161,41 @@ class SimEventLoop(asyncio.AbstractEventLoop):
             factory = cast("Callable[..., asyncio.Task[_T]]", self._task_factory)
             task = factory(self, coro, context=context)
             task.set_name(name)
+        self._register_task(task, name, context)
+        return task
+
+    def next_task_name(self) -> str:
+        """A deterministic name for a task (asyncio's "Task-N" counter is process-wide)."""
+        return f"task-{next(self._task_seq)}"
+
+    def adopt_task(self, task: asyncio.Task[Any], context: contextvars.Context | None) -> None:
+        """Track a task that was created without ``loop.create_task`` (an eager task made
+        by ``asyncio.eager_task_factory``): ownership, tracing and teardown, as for others."""
+        self._register_task(task, task.get_name(), context, eager=True)
+
+    def _register_task(
+        self,
+        task: asyncio.Task[Any],
+        name: str,
+        context: contextvars.Context | None,
+        *,
+        eager: bool = False,
+    ) -> None:
         parent = asyncio.current_task(self) if self.is_running() else None
+        if parent is task:
+            parent = None  # an eager task runs its first step inside its own creation
         self._live_tasks[weakref.ref(task)] = name
         owner = CURRENT_PROCESS.get() if context is None else context.get(CURRENT_PROCESS)
         if owner is not None:
             owner.tasks[task] = None
-        self.trace.record(
-            "task.create",
-            t=self._time,
-            task=name,
-            parent=parent.get_name() if parent is not None else None,
-            process=owner.name if owner is not None else None,
-        )
-        return task
+        fields: dict[str, Any] = {
+            "task": name,
+            "parent": parent.get_name() if parent is not None else None,
+            "process": owner.name if owner is not None else None,
+        }
+        if eager:
+            fields["eager"] = True
+        self.trace.record("task.create", t=self._time, **fields)
 
     def tasks_in_creation_order(self) -> list[asyncio.Task[Any]]:
         """Unfinished tasks created on this loop, oldest first (unlike ``all_tasks()``,

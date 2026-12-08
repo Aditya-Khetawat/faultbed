@@ -1,0 +1,79 @@
+# Draft: one-shot worker exits leaving jobs that share a lock unprocessed when `concurrency > 1`
+
+**Status: draft, not submitted.** Review before filing at https://github.com/procrastinate-org/procrastinate/issues.
+
+## Summary
+
+A worker started with `wait=False` (CLI: `procrastinate worker --one-shot`) and `concurrency > 1` can return while jobs that share a lock are still `todo`, although each of them became runnable before the worker finished. With `concurrency=1` every job runs.
+
+## Version
+
+procrastinate **3.12.0**, the release that includes #1676 ("Wake the worker when a locked job completes"). Python 3.12, Windows. The worker code involved is unchanged on `main` as of 2026-12-08 (worth re-checking before filing).
+
+## Reproduction
+
+`repro/procrastinate_one_shot_lock.py` (plain asyncio, the in-memory connector):
+
+```python
+import asyncio
+import procrastinate
+from procrastinate.testing import InMemoryConnector
+
+
+async def main():
+    connector = InMemoryConnector()
+    app = procrastinate.App(connector=connector)
+
+    @app.task(queue="q")
+    async def work(i: int) -> None:
+        await asyncio.sleep(0.2)
+
+    async with app.open_async():
+        for i in range(3):
+            await work.configure(lock="shared").defer_async(i=i)
+        await app.run_worker_async(queues=["q"], concurrency=2, wait=False, listen_notify=False)
+        print(sorted((j["id"], j["status"]) for j in connector.jobs.values()))
+
+
+asyncio.run(main())
+```
+
+Observed (3 runs out of 3): `[(1, 'succeeded'), (2, 'todo'), (3, 'todo')]`.
+Expected: all three `succeeded`, as with `concurrency=1` (control run: all three succeed).
+
+A PostgreSQL version is in `repro/procrastinate_one_shot_lock_postgres.py`. **I could not run it (no PostgreSQL available)**, so the Postgres behaviour is inferred from the SQL below. Please run it before filing.
+
+## Why it happens
+
+1. With `concurrency=2`, after job 1 (lock `shared`) starts, `_fetch_and_process_jobs` acquires the second slot and fetches. `procrastinate_fetch_job` rightly skips jobs whose lock is held by a `doing` job (`sql/schema.sql`, the `other_jobs.status = 'doing'` branch of the lock subquery), so the fetch returns nothing and the fetch loop breaks.
+2. In `Worker._run_loop`, when `wait` is False, the worker then sets `_stop_event` straight away ("No job found. Stopping worker because wait=False"), and `_shutdown` waits for job 1 to finish.
+3. When job 1 completes, `on_job_complete` sets `_new_job_event` (the #1676 fix), but the run loop has already decided to stop, so nothing fetches again. Jobs 2 and 3 stay `todo`.
+
+#1676 fixed this wake-up for long-running workers. One-shot mode never reaches the code that consumes `_new_job_event`.
+
+## Impact
+
+One-shot workers are typically run from cron, CI or a batch job to "process everything that is queued". With lock-serialised jobs and `--concurrency` above 1, each invocation runs only one job per lock and exits successfully, silently leaving the rest. That throughput is lower than `--concurrency 1`, which is surprising. Nothing is lost: the jobs remain `todo` for the next run.
+
+## Suggested fix
+
+In one-shot mode, do not stop while running jobs could release a lock: after the fetch loop finds nothing, wait for a running locked job to complete (the `_new_job_event` that #1676 already sets) and fetch again. Stop only when a fetch finds nothing *and* no running job holds a lock. A sketch for `_run_loop`:
+
+```python
+await self._fetch_and_process_jobs()
+if not self.wait:
+    while any(ctx.job.lock for ctx in self._running_jobs.values()):
+        await utils.wait_any(self._new_job_event.wait(), self._stop_event.wait())
+        if self._stop_event.is_set():
+            break
+        await self._fetch_and_process_jobs()
+    self._stop_event.set()
+```
+
+Checked locally by applying this change as a patch: the reproduction then runs all three jobs, and the faultbed harness goes from 35 failing runs in 150 seeds to none.
+
+A regression test could mirror `test_worker_fetches_job_released_by_lock_without_polling` (#1676) with `wait=False`.
+
+## How it was found
+
+faultbed's procrastinate harness (`hunts/procrastinate/pc_harness.py`) runs the real `App`/`Worker` on the in-memory connector with simulated query latency, and checks that a one-shot worker drains the queue. In 150 seeded runs, 55 left lock-sharing jobs in `todo` that had never run. Another 24 runs left *retried* jobs scheduled in the future, which is expected one-shot behaviour and is not part of this report.
