@@ -27,7 +27,7 @@
 
 **Open for the human**
 - taskiq-1 was submitted 2026-12-08 as [a comment on taskiq#643](https://github.com/taskiq-python/taskiq/pull/643#issuecomment-7517706779). Waiting on maintainers.
-- procrastinate-1: the issue text is ready in `bug-reports/procrastinate-1-issue.md`, rechecked on 3.12.0 and against `main`.
+- procrastinate-1 was submitted 2026-12-08 as [procrastinate#1701](https://github.com/procrastinate-org/procrastinate/issues/1701). Waiting on maintainers.
 - lnbits-1: report privately, through GitHub's private vulnerability reporting.
 - The README and LOG say no finding is confirmed yet.
 - Edit and publish the blog draft if you want it.
