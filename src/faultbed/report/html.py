@@ -64,19 +64,19 @@ def _timeline(events: list[dict[str, Any]], end: float) -> str:
         lane = _lane(e)
         if lane not in lanes:
             lanes.append(lane)
-    width, left, row = 1000, 190, 30
+    width, left, row, pad = 1000, 190, 30, 14
     span = max(end, 1e-9)
-    height = row * len(lanes) + 30
+    height = row * len(lanes) + 36
     parts = [
         f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="timeline" '
         f'xmlns="http://www.w3.org/2000/svg">'
     ]
     for i, lane in enumerate(lanes):
         y = 20 + i * row
-        parts.append(f'<text x="6" y="{y + 5}" class="lane">{html.escape(lane)}</text>')
-        parts.append(f'<line x1="{left}" y1="{y}" x2="{width - 10}" y2="{y}" class="track"/>')
+        parts.append(f'<text x="{pad}" y="{y + 5}" class="lane">{html.escape(lane)}</text>')
+        parts.append(f'<line x1="{left}" y1="{y}" x2="{width - pad}" y2="{y}" class="track"/>')
     for e in events:
-        x = left + (width - 10 - left) * (e["t"] / span)
+        x = left + (width - pad - left) * (e["t"] / span)
         y = 20 + lanes.index(_lane(e)) * row
         r = 6 if e["kind"] in ("sim.failure", "process.crash") else 4
         title = html.escape(f"t={e['t']:.6f}s {e['kind']} {_details(e)}")
@@ -85,8 +85,8 @@ def _timeline(events: list[dict[str, Any]], end: float) -> str:
             f"<title>{title}</title></circle>"
         )
     parts.append(
-        f'<text x="{left}" y="{height - 4}" class="axis">0 s</text>'
-        f'<text x="{width - 10}" y="{height - 4}" class="axis" text-anchor="end">{end:.3f} s</text>'
+        f'<text x="{left}" y="{height - 10}" class="axis">0 s</text>'
+        f'<text x="{width - pad}" y="{height - 10}" class="axis" text-anchor="end">{end:.3f} s</text>'
     )
     parts.append("</svg>")
     return "".join(parts)
