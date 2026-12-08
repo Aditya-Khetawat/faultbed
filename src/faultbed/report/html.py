@@ -139,17 +139,18 @@ def render(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(title)}</title>
 <style>
-:root {{ color-scheme: light dark; --fg:#1b1f23; --muted:#5f6b76; --line:#d0d7de; --bg:#ffffff; }}
-@media (prefers-color-scheme: dark) {{ :root {{ --fg:#e6edf3; --muted:#9aa7b4; --line:#30363d; --bg:#0d1117; }} }}
+:root {{ color-scheme: light dark; --fg:#1b1f23; --muted:#5f6b76; --line:#d0d7de; --bg:#ffffff; --bad:#c62828; --ok:#2e7d32; }}
+@media (prefers-color-scheme: dark) {{ :root {{ --fg:#e6edf3; --muted:#9aa7b4; --line:#30363d; --bg:#0d1117; --bad:#ff7b72; --ok:#7ee787; }} }}
 body {{ font: 14px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg);
        max-width: 1100px; margin: 2rem auto; padding: 0 1rem; }}
 h1 {{ font-size: 1.4rem; margin-bottom: .2rem; }} h2 {{ font-size: 1.05rem; margin-top: 2rem; }}
 code, pre {{ font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; }}
-.bad {{ color: #c62828; }} .ok {{ color: #2e7d32; }}
+.bad {{ color: var(--bad); }} .ok {{ color: var(--ok); }}
 pre.msg {{ background: rgba(198,40,40,.08); padding: .6rem; white-space: pre-wrap; border-radius: 6px; }}
 table {{ border-collapse: collapse; width: 100%; }}
 th, td {{ text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }}
 th {{ color: var(--muted); font-weight: 500; width: 14rem; }}
+#events td:first-child {{ padding-left: 12px; }}
 svg {{ width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }}
 svg .lane {{ font-size: 15px; fill: var(--muted); }} svg .axis {{ font-size: 13px; fill: var(--muted); }}
 code {{ overflow-wrap: anywhere; }} td {{ overflow-wrap: anywhere; }}
