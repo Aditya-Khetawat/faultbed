@@ -1,8 +1,8 @@
 # Status
 
-## Current milestone: M6 (benchmarks, docs and release): DONE, v0.1.0 released (2026-12-08); v0.1.1 (2026-12-08)
+## Current milestone: M6 (benchmarks, docs and release): DONE, v0.1.0 released (2026-12-08); v0.1.1 released (2026-12-08)
 
-**0.1.1:** the HTML failure report is redesigned: failure and replay command first, decisions linked to the trace, an event-order timeline with a failure cursor, and the full event table (see `CHANGELOG.md`). Covered by `tests/test_report.py` and checked in a browser on the quickstart and three planted bugs, light and dark, desktop and phone widths.
+**0.1.1 (on PyPI):** the HTML failure report is redesigned: failure and replay command first, decisions linked to the trace, an event-order timeline with a failure cursor, and the full event table (see `CHANGELOG.md`). Covered by `tests/test_report.py` and checked in a browser on the quickstart and three planted bugs, light and dark, desktop and phone widths. Released from tag `v0.1.1` after CI passed; checked afterwards with `pip install faultbed==0.1.1` into a fresh Python 3.13 environment, where the quickstart fails, replays exactly and writes the new report.
 
 **Released.** faultbed 0.1.0 is on PyPI (https://pypi.org/project/faultbed/0.1.0/). It was published by the release workflow, through trusted publishing, from tag `v0.1.0`, after all nine CI jobs passed on that commit. Checked afterwards: `pip install faultbed==0.1.0` into a fresh Python 3.13 environment, then the README quickstart finds the double charge and shrinks it to one decision.
 
