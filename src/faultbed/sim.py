@@ -28,6 +28,7 @@ from faultbed.core.errors import ReplayDivergence, ReplayMismatch, SimulationDea
 from faultbed.core.trace import Trace
 from faultbed.faults import Faults, IOFaults
 from faultbed.invariants import Check
+from faultbed.io import aiosqlite_shim
 from faultbed.runtime import _compat
 from faultbed.runtime.context import CURRENT_PROCESS, Incarnation
 from faultbed.runtime.loop import SimEventLoop
@@ -563,11 +564,19 @@ class Sim:
         # so that a stray real request fails with a routing error.
         if self._http_available():
             self.http.install()
+        # aiosqlite (directly or under SQLAlchemy) runs its calls as simulated I/O.
+        if aiosqlite_shim.available():
+            shim = aiosqlite_shim.AiosqliteShim(self)
+            shim.install()
+            self._components["aiosqlite"] = shim
 
     def _uninstall_components(self) -> None:
         router = self._components.get("http")
         if router is not None:
             router.uninstall()
+        shim = self._components.get("aiosqlite")
+        if shim is not None:
+            shim.uninstall()
 
     @staticmethod
     def _http_available() -> bool:

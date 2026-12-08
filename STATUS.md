@@ -1,8 +1,8 @@
 # Status
 
-## Current milestone: M5 (bug hunting in real code): IN PROGRESS, all six shortlisted repos hunted (2026-12-08)
+## Current milestone: M5 (bug hunting in real code): IN PROGRESS, all six shortlisted repos and the lnbits stretch target hunted (2026-12-08)
 
-**Outcome so far.** 6 repositories hunted. 2 draft reports written, **0 submitted, 0 confirmed by maintainers**. 1 known bug rediscovered. Details per repository, including the campaigns that found nothing, are in `bug-reports/LOG.md`.
+**Outcome so far.** 7 repositories hunted. 3 draft reports written (one of them private), **0 submitted, 0 confirmed by maintainers**. 1 known bug rediscovered. Details per repository, including the campaigns that found nothing, are in `bug-reports/LOG.md`.
 
 | Repository | Version | Campaign | Result |
 |---|---|---|---|
@@ -12,13 +12,15 @@
 | procrastinate | 3.12.0 | 150 seeds; then 3,000 + 3 searches with the fix applied | **draft** `procrastinate-1.md`: a one-shot worker with `concurrency > 1` leaves lock-sharing jobs in `todo` |
 | taskiq | 0.13.0 | 150 seeds; then 3,000 + 3 searches with the fix applied | **draft** `taskiq-1.md`: `InMemoryBroker.wait_all()` returns while retries still run. Open PR taskiq#643 would fix it, so the draft is a comment for that PR |
 | faststream | 0.7.9 and `main` | 0.7.9: 300 seeds; `main`: 3,000 + 3 searches | known bug faststream#3366 (fixed on `main`, unreleased) rediscovered on 0.7.9; nothing new on `main` |
+| lnbits | 1.7.1 | 300 seeds; then 2,000 + 3 searches with the fix applied | **draft, private**: 1 finding, kept out of this repository until disclosed (see below) |
 
-Both drafts have a plain-asyncio reproduction (no faultbed needed), a verified suggested fix, and a shrunk replay artifact in `bug-reports/artifacts/`. Both artifacts replay exactly from the CLI and across repeated in-process runs.
+All three drafts have a plain-asyncio reproduction (no faultbed needed), a verified suggested fix, and a shrunk replay artifact in `bug-reports/artifacts/`. All three artifacts replay exactly from the CLI and across repeated in-process runs.
 
 **Open for the human**
 - Review the drafts and submit them if they hold up. **I do not post anything.** `procrastinate-1.md` would be a new issue. `taskiq-1.md` suggests a comment on the open PR taskiq#643 rather than a new issue.
 - procrastinate-1 is unchecked on real PostgreSQL: none is available here. An untested Postgres reproduction is included. The in-memory connector emulates the fetch SQL, and the report says so.
-- Stretch target `lnbits` (payments) is not started. It needs an aiosqlite shim in faultbed (`limitations.md`: drivers are not shimmed). The alternative is moving to M6.
+- **lnbits-1 is to be reported privately**, through GitHub's private vulnerability reporting for lnbits/lnbits, as its `SECURITY.md` asks. Not as an issue or PR. The draft (`bug-reports/lnbits-1.md`), its reproduction, the harness (`hunts/lnbits/`) and its artifact are in the local working copy only: `.git/info/exclude` keeps them out of commits. Once lnbits has fixed it, or said it is not a security issue, they can be committed and the LOG row filled in.
+- Next: M6 (benchmarks, docs, release).
 
 **faultbed changes driven by the hunts**
 - `httpx2` routing, and anyio worker threads run inline (ADR-0007 and commit `165ac70`), so the OpenAI/Anthropic SDKs and pydantic-ai run unmodified.
@@ -26,13 +28,18 @@ Both drafts have a plain-asyncio reproduction (no faultbed needed), a verified s
 - **Tasks and futures hash by creation number (ADR-0008).** taskiq iterates a set of tasks, and a saved artifact stopped replaying once the allocator shifted (2 of 8 in-process replays matched). Fixed; `tests/runtime/test_set_order.py` churns the allocator between runs.
 - **CLI file targets keep their module name (ADR-0008).** procrastinate and taskiq put `__module__` into task names that reach the trace, so the CLI's old `_faultbed_target_<stem>` name changed the hash.
 
+- **aiosqlite runs inside simulations (ADR-0009).** Calls run on the loop thread as `sim.io("db.aiosqlite", ...)`. `SQLITE_BUSY` is retried in virtual time up to the app's own busy timeout, and a crashed process's connections roll back. aiosqlite is a dev dependency only; the shim installs itself when aiosqlite is importable.
+
 **Decisions closed (2026-12-08)**, under the human's delegation:
 - Both ADR-0008 decisions above. They strengthen determinism and narrow no scope.
 - Harnesses take `FAULTBED_PATCH_KNOWN=1` to apply the drafted fix, so a campaign can look for other bugs without the known one masking them.
+- The aiosqlite shim (ADR-0009). It widens what faultbed can run and adds no runtime dependency.
+- lnbits material is kept local, because its `SECURITY.md` asks for private disclosure and this repository is public.
 - faststream is hunted on `main` rather than 0.7.9, because 0.7.9's known bug is already fixed there. The harness is kept able to catch it on 0.7.9 as a check that it works (72 of 300 runs).
 
 **Lessons from triage**
 - My first procrastinate fix sketch was incomplete: 17 of 3,000 patched runs still failed, through a lock holder finishing while the final fetch was in flight. A patched campaign is what caught it. The draft now carries the tightened fix, which has 0 failures in 3,017 runs.
+- A check can pass vacuously. One lnbits check first passed for a reason unrelated to the code under test; make each check fail on purpose before trusting a clean campaign.
 - Search for duplicates before drafting. The faststream finding was a duplicate, and the taskiq one overlaps an open PR.
 
 ## M4 (LLM and tool boundary): acceptance checks met
