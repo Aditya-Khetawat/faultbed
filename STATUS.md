@@ -28,7 +28,7 @@
 **Open for the human**
 - taskiq-1 was submitted 2026-12-08 as [a comment on taskiq#643](https://github.com/taskiq-python/taskiq/pull/643#issuecomment-7517706779). Waiting on maintainers.
 - procrastinate-1 was submitted 2026-12-08 as [procrastinate#1701](https://github.com/procrastinate-org/procrastinate/issues/1701). Waiting on maintainers.
-- lnbits-1: report privately, through GitHub's private vulnerability reporting.
+- lnbits-1 was reported privately on 2026-12-08, through GitHub's private vulnerability reporting. Waiting on maintainers; details stay out of this repository until they fix it or say it is not a security issue.
 - The README and LOG say no finding is confirmed yet.
 - Edit and publish the blog draft if you want it.
 
@@ -54,14 +54,14 @@
 | procrastinate | 3.12.0 | 150 seeds; then 3,000 + 3 searches with the fix applied | **draft** `procrastinate-1.md`: a one-shot worker with `concurrency > 1` leaves lock-sharing jobs in `todo` |
 | taskiq | 0.13.0 | 150 seeds; then 3,000 + 3 searches with the fix applied | **draft** `taskiq-1.md`: `InMemoryBroker.wait_all()` returns while retries still run. Open PR taskiq#643 would fix it, so the draft is a comment for that PR |
 | faststream | 0.7.9 and `main` | 0.7.9: 300 seeds; `main`: 3,000 + 3 searches | known bug faststream#3366 (fixed on `main`, unreleased) rediscovered on 0.7.9; nothing new on `main` |
-| lnbits | 1.7.1 | 300 seeds; then 2,000 + 3 searches with the fix applied | **draft, private**: 1 finding, kept out of this repository until disclosed (see below) |
+| lnbits | 1.7.1 | 300 seeds; then 2,000 + 3 searches with the fix applied | **reported privately** 2026-12-08: 1 finding, kept out of this repository until disclosed (see below) |
 
 All three drafts have a plain-asyncio reproduction (no faultbed needed), a verified suggested fix, and a shrunk replay artifact in `bug-reports/artifacts/`. All three artifacts replay exactly from the CLI and across repeated in-process runs.
 
 **Open for the human**
 - Review the drafts and submit them if they hold up. **I do not post anything.** `procrastinate-1.md` would be a new issue. `taskiq-1.md` suggests a comment on the open PR taskiq#643 rather than a new issue.
 - procrastinate-1 is unchecked on real PostgreSQL: none is available here. An untested Postgres reproduction is included. The in-memory connector emulates the fetch SQL, and the report says so.
-- **lnbits-1 is to be reported privately**, through GitHub's private vulnerability reporting for lnbits/lnbits, as its `SECURITY.md` asks. Not as an issue or PR. The draft (`bug-reports/lnbits-1.md`), its reproduction, the harness (`hunts/lnbits/`) and its artifact are in the local working copy only: `.git/info/exclude` keeps them out of commits. Once lnbits has fixed it, or said it is not a security issue, they can be committed and the LOG row filled in.
+- **lnbits-1 was reported privately on 2026-12-08**, through GitHub's private vulnerability reporting for lnbits/lnbits, as its `SECURITY.md` asks. Not as an issue or PR. The draft (`bug-reports/lnbits-1.md`), its reproduction, the harness (`hunts/lnbits/`) and its artifact are in the local working copy only: `.git/info/exclude` keeps them out of commits. Once lnbits has fixed it, or said it is not a security issue, they can be committed and the LOG row filled in.
 
 **faultbed changes driven by the hunts**
 - `httpx2` routing, and anyio worker threads run inline (ADR-0007 and commit `165ac70`), so the OpenAI/Anthropic SDKs and pydantic-ai run unmodified.

@@ -51,7 +51,7 @@ A failing run might make hundreds of choices. Most are irrelevant: a 13 ms laten
 
 - **procrastinate:** a one-shot worker with `concurrency > 1` can exit leaving jobs that share a lock stuck in `todo`. Reproduced with plain asyncio; a fix is sketched.
 - **taskiq:** `InMemoryBroker.wait_all()` can return while retries are still running. An open pull request upstream would fix it as a side effect.
-- **lnbits:** one finding, handled privately as the project's security policy asks. Details after it is fixed.
+- **lnbits:** one finding, reported privately as the project's security policy asks. Details after it is fixed.
 - **faststream:** rediscovered a real bug, then found it was already reported and fixed on `main`.
 - **openai-agents-python, langgraph, pydantic-ai:** nothing found.
 

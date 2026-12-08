@@ -110,7 +110,7 @@ Deterministic simulation for plain asyncio is no longer new: several Python libr
 
 ## Results on real code
 
-Every repository tried is logged in [bug-reports/LOG.md](bug-reports/LOG.md). **No finding has been confirmed by a maintainer yet.** Two have been submitted (taskiq, procrastinate); the lnbits one is to be reported privately.
+Every repository tried is logged in [bug-reports/LOG.md](bug-reports/LOG.md). **No finding has been confirmed by a maintainer yet.** All three have been submitted: taskiq and procrastinate publicly, lnbits privately.
 
 | Project | Result |
 |---|---|
@@ -118,7 +118,7 @@ Every repository tried is logged in [bug-reports/LOG.md](bug-reports/LOG.md). **
 | procrastinate | submitted ([#1701](https://github.com/procrastinate-org/procrastinate/issues/1701)): a one-shot worker with `concurrency > 1` leaves jobs that share a lock in `todo` |
 | taskiq | submitted ([comment on PR #643](https://github.com/taskiq-python/taskiq/pull/643#issuecomment-7517706779)): `InMemoryBroker.wait_all()` returns while retries are still running |
 | faststream | rediscovered a known bug, already fixed on `main`; nothing new on `main` |
-| lnbits | one finding, to be reported privately as the project's security policy asks; details after disclosure |
+| lnbits | one finding, reported privately on 2026-12-08 as the project's security policy asks; details after disclosure |
 
 ### Reproduce a finding yourself
 
