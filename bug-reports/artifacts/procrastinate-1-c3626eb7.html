@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>faultbed: procrastinate-1</title>
+<style>
+:root { color-scheme: light dark; --fg:#1b1f23; --muted:#5f6b76; --line:#d0d7de; --bg:#ffffff; }
+@media (prefers-color-scheme: dark) { :root { --fg:#e6edf3; --muted:#9aa7b4; --line:#30363d; --bg:#0d1117; } }
+body { font: 14px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg);
+       max-width: 1100px; margin: 2rem auto; padding: 0 1rem; }
+h1 { font-size: 1.4rem; margin-bottom: .2rem; } h2 { font-size: 1.05rem; margin-top: 2rem; }
+code, pre { font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.bad { color: #c62828; } .ok { color: #2e7d32; }
+pre.msg { background: rgba(198,40,40,.08); padding: .6rem; white-space: pre-wrap; border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; width: 14rem; }
+svg { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
+svg .lane { font-size: 15px; fill: var(--muted); } svg .axis { font-size: 13px; fill: var(--muted); }
+code { overflow-wrap: anywhere; } td { overflow-wrap: anywhere; }
+svg .track { stroke: var(--line); }
+input { font: inherit; padding: 4px 8px; width: 20rem; margin-bottom: .5rem; }
+.legend span { margin-right: 1rem; } .legend i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; }
+</style></head><body data-faultbed="{&quot;events&quot;: 112, &quot;choices&quot;: 49}">
+<h1>faultbed: procrastinate-1</h1>
+<p class='bad'><b>exception</b>: <code>AssertionError</code> at virtual t=0.125000s (trace event 109)</p><pre class='msg'>job 5 (lock=&#x27;shared&#x27;, attempts=0) left in status &#x27;todo&#x27; after the one-shot worker returned</pre>
+<p>Replay: <code>faultbed replay bug-reports/artifacts/procrastinate-1-c3626eb7.json</code></p>
+<h2>Run</h2><table><tr><th>test</th><td>procrastinate-1</td></tr><tr><th>virtual time</th><td>0.125000 s</td></tr><tr><th>choices</th><td>49</td></tr><tr><th>trace</th><td>112 events, hash c3626eb7143a58d7907c4b45faca858b224c297a598d0e72e6d0c2c7cf566425</td></tr><tr><th>python</th><td>3.12.4</td></tr><tr><th>found</th><td>example 3 after 0.95s</td></tr><tr><th>shrunk</th><td>50 -&gt; 5 decisions</td></tr></table>
+<h2>Decisions (5 of 49 choices deviate from the default)</h2>
+<table><tr><th>#</th><th>choice</th><th>value</th></tr><tr><td>1</td><td><code>scenario.concurrency</code></td><td>1 / 3</td></tr><tr><td>6</td><td><code>job.locked</code></td><td>600 / 1000</td></tr><tr><td>15</td><td><code>job.locked</code></td><td>600 / 1000</td></tr><tr><td>19</td><td><code>scenario.abort</code></td><td>500 / 1000</td></tr><tr><td>29</td><td><code>job.work</code></td><td>1 / 9</td></tr></table>
+<h2>Timeline</h2>
+<p class="legend"><span><i style="background:#c62828"></i>failure</span><span><i style="background:#ef6c00"></i>fault / crash</span><span><i style="background:#2e7d32"></i>side effect</span><span><i style="background:#1565c0"></i>process</span><span><i style="background:#6a1b9a"></i>I/O effect</span><span><i style="background:#78909c"></i>other</span></p>
+<svg viewBox="0 0 1000 60" role="img" aria-label="timeline" xmlns="http://www.w3.org/2000/svg"><text x="6" y="25" class="lane">simulation</text><line x1="190" y1="20" x2="990" y2="20" class="track"/><circle cx="990.0" cy="20" r="6" fill="#c62828"><title>t=0.125000s sim.failure failure=exception, exception=AssertionError</title></circle><circle cx="990.0" cy="20" r="4" fill="#78909c"><title>t=0.125000s sim.end ok=False</title></circle><text x="190" y="56" class="axis">0 s</text><text x="990" y="56" class="axis" text-anchor="end">0.125 s</text></svg>
+<h2>Events (2 shown; task, clock and choice events omitted)</h2>
+<input id="filter" placeholder="filter, e.g. fault or webhook" aria-label="filter events">
+<table id="events"><tr><th>t (s)</th><th>lane</th><th>event</th><th>details</th></tr><tr class='sim' style='border-left:4px solid #c62828'><td>0.125000</td><td>simulation</td><td><code>sim.failure</code></td><td>failure=exception, exception=AssertionError</td></tr><tr class='sim' style='border-left:4px solid #78909c'><td>0.125000</td><td>simulation</td><td><code>sim.end</code></td><td>ok=False</td></tr></table>
+<script>
+document.getElementById('filter').addEventListener('input', function () {
+  var q = this.value.toLowerCase();
+  document.querySelectorAll('#events tr:not(:first-child)').forEach(function (r) {
+    r.style.display = r.textContent.toLowerCase().indexOf(q) >= 0 ? '' : 'none';
+  });
+});
+</script>
+</body></html>

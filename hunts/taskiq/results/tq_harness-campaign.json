@@ -1,0 +1,40 @@
+{
+ "harness": "tq_harness",
+ "seeds": 3000,
+ "sweep_seconds": 20.1,
+ "outcomes": {
+  "{'smart': True, 'max_retries': 1, 'attem": 539,
+  "{'smart': True, 'max_retries': 2, 'attem": 515,
+  "{'smart': True, 'max_retries': 3, 'attem": 501,
+  "{'smart': False, 'max_retries': 3, 'atte": 498,
+  "{'smart': False, 'max_retries': 2, 'atte": 480,
+  "{'smart': False, 'max_retries': 1, 'atte": 467
+ },
+ "failures": {},
+ "searches": [
+  {
+   "seed": 0,
+   "examples": 898,
+   "seconds": 6,
+   "found": false,
+   "summary": "",
+   "artifact": null
+  },
+  {
+   "seed": 1,
+   "examples": 880,
+   "seconds": 6,
+   "found": false,
+   "summary": "",
+   "artifact": null
+  },
+  {
+   "seed": 2,
+   "examples": 895,
+   "seconds": 6,
+   "found": false,
+   "summary": "",
+   "artifact": null
+  }
+ ]
+}

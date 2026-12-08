@@ -1,0 +1,57 @@
+{
+ "harness": "fs_harness",
+ "seeds": 3000,
+ "sweep_seconds": 16.6,
+ "outcomes": {
+  "{'kind': 'single', 'handled': 1, 'left':": 573,
+  "{'kind': 'batch', 'handled': 0, 'left': ": 331,
+  "{'kind': 'concurrent', 'handled': 1, 'le": 274,
+  "{'kind': 'single', 'handled': 2, 'left':": 252,
+  "{'kind': 'batch', 'handled': 3, 'left': ": 194,
+  "{'kind': 'concurrent', 'handled': 8, 'le": 149,
+  "{'kind': 'single', 'handled': 3, 'left':": 128,
+  "{'kind': 'concurrent', 'handled': 4, 'le": 124,
+  "{'kind': 'batch', 'handled': 1, 'left': ": 122,
+  "{'kind': 'concurrent', 'handled': 3, 'le": 122,
+  "{'kind': 'concurrent', 'handled': 5, 'le": 110,
+  "{'kind': 'batch', 'handled': 2, 'left': ": 104,
+  "{'kind': 'concurrent', 'handled': 6, 'le": 89,
+  "{'kind': 'batch', 'handled': 6, 'left': ": 72,
+  "{'kind': 'concurrent', 'handled': 7, 'le": 70,
+  "{'kind': 'batch', 'handled': 5, 'left': ": 58,
+  "{'kind': 'concurrent', 'handled': 2, 'le": 57,
+  "{'kind': 'batch', 'handled': 4, 'left': ": 49,
+  "{'kind': 'batch', 'handled': 8, 'left': ": 48,
+  "{'kind': 'single', 'handled': 4, 'left':": 42,
+  "{'kind': 'batch', 'handled': 7, 'left': ": 21,
+  "{'kind': 'single', 'handled': 5, 'left':": 10,
+  "{'kind': 'single', 'handled': 6, 'left':": 1
+ },
+ "failures": {},
+ "searches": [
+  {
+   "seed": 0,
+   "examples": 875,
+   "seconds": 9,
+   "found": false,
+   "summary": "",
+   "artifact": null
+  },
+  {
+   "seed": 1,
+   "examples": 868,
+   "seconds": 9,
+   "found": false,
+   "summary": "",
+   "artifact": null
+  },
+  {
+   "seed": 2,
+   "examples": 868,
+   "seconds": 8,
+   "found": false,
+   "summary": "",
+   "artifact": null
+  }
+ ]
+}

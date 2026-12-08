@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from typing import TYPE_CHECKING
 
 import pytest
@@ -45,6 +46,28 @@ def test_failing_run_exits_1(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     assert main(["run", f"{target}:main"]) == 1
+
+
+def test_file_targets_import_under_their_own_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Libraries put __module__ into names the trace records (task names, job names), so the
+    # CLI must import a file under the name pytest and a plain import would give it.
+    target = tmp_path / "fb_named_module.py"
+    target.write_text("async def main(sim):\n    return __name__\n", encoding="utf-8")
+    monkeypatch.delitem(sys.modules, "fb_named_module", raising=False)
+    fn = load_target(f"{target}:main")
+    assert fn.__module__ == "fb_named_module"
+    monkeypatch.delitem(sys.modules, "fb_named_module")
+
+    # A different module already holds the name: keep it, import the file apart.
+    clash = tmp_path / "json.py"
+    clash.write_text("async def main(sim):\n    return 1\n", encoding="utf-8")
+    import json
+
+    fn = load_target(f"{clash}:main")
+    assert fn.__module__ == "_faultbed_target_json"
+    assert sys.modules["json"] is json
 
 
 def test_bad_targets_give_clear_errors() -> None:

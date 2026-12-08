@@ -1,0 +1,46 @@
+{
+ "harness": "pc_harness",
+ "seeds": 3000,
+ "sweep_seconds": 24.7,
+ "outcomes": {
+  "{'concurrency': 3, 'statuses': ['failed'": 389,
+  "{'concurrency': 1, 'statuses': ['cancell": 375,
+  "{'concurrency': 2, 'statuses': ['succeed": 357,
+  "{'concurrency': 3, 'statuses': ['succeed": 336,
+  "{'concurrency': 2, 'statuses': ['failed'": 320,
+  "{'concurrency': 1, 'statuses': ['succeed": 312,
+  "{'concurrency': 1, 'statuses': ['failed'": 297,
+  "{'concurrency': 2, 'statuses': ['cancell": 271,
+  "{'concurrency': 3, 'statuses': ['cancell": 209,
+  "{'concurrency': 3, 'statuses': ['aborted": 65,
+  "{'concurrency': 2, 'statuses': ['aborted": 47,
+  "{'concurrency': 1, 'statuses': ['aborted": 22
+ },
+ "failures": {},
+ "searches": [
+  {
+   "seed": 0,
+   "examples": 860,
+   "seconds": 13,
+   "found": false,
+   "summary": "",
+   "artifact": null
+  },
+  {
+   "seed": 1,
+   "examples": 863,
+   "seconds": 12,
+   "found": false,
+   "summary": "",
+   "artifact": null
+  },
+  {
+   "seed": 2,
+   "examples": 866,
+   "seconds": 12,
+   "found": false,
+   "summary": "",
+   "artifact": null
+  }
+ ]
+}

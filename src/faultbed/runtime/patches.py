@@ -25,13 +25,14 @@ import subprocess
 import threading  # faultbed: ignore[FB002] - thread identity checks and guards
 import time
 import uuid
-from typing import TYPE_CHECKING, Any, NoReturn
+from typing import TYPE_CHECKING, Any, NoReturn, cast
 
 import time_machine
 
 from faultbed.core import realtime
 from faultbed.core.errors import UnsupportedInSimulation
 from faultbed.runtime import _compat
+from faultbed.runtime.loop import SimTask
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -205,8 +206,10 @@ class DeterminismPatches:
             self._set(hook[0], hook[1], classmethod(run_sync_inline))
 
         # Eager tasks made by calling asyncio.eager_task_factory directly bypass
-        # loop.create_task: give them a deterministic name and let the loop adopt them.
+        # loop.create_task: give them a deterministic name and hash (SimTask) and let the
+        # loop adopt them.
         real_eager = asyncio.eager_task_factory
+        sim_eager: Any = asyncio.create_eager_task_factory(cast("Any", SimTask))
 
         def eager_task_factory(
             loop: Any, coro: Any, *, name: str | None = None, context: Any = None, **kw: Any
@@ -214,7 +217,8 @@ class DeterminismPatches:
             adopt = getattr(loop, "adopt_task", None)
             if adopt is not None and name is None:
                 name = loop.next_task_name()
-            task = real_eager(loop, coro, name=name, context=context, **kw)
+            factory = sim_eager if adopt is not None else real_eager
+            task = factory(loop, coro, name=name, context=context, **kw)
             if adopt is not None:
                 adopt(task, context)
             return task

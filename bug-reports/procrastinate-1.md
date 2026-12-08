@@ -57,12 +57,14 @@ One-shot workers are typically run from cron, CI or a batch job to "process ever
 
 ## Suggested fix
 
-In one-shot mode, do not stop while running jobs could release a lock: after the fetch loop finds nothing, wait for a running locked job to complete (the `_new_job_event` that #1676 already sets) and fetch again. Stop only when a fetch finds nothing *and* no running job holds a lock. A sketch for `_run_loop`:
+In one-shot mode, do not stop while running jobs could release a lock: after the fetch loop finds nothing, wait for a running locked job to complete (the `_new_job_event` that #1676 already sets) and fetch again. Stop only when a fetch finds nothing, no running job holds a lock, *and* `_new_job_event` is not set. The last condition matters: a lock holder can finish while the final fetch is in flight, after that fetch's query already saw the lock as taken. The holder is then gone from `_running_jobs`, but its event is set. A sketch for `_run_loop`:
 
 ```python
 await self._fetch_and_process_jobs()
 if not self.wait:
-    while any(ctx.job.lock for ctx in self._running_jobs.values()):
+    while not self._stop_event.is_set() and (
+        self._new_job_event.is_set() or any(ctx.job.lock for ctx in self._running_jobs.values())
+    ):
         await utils.wait_any(self._new_job_event.wait(), self._stop_event.wait())
         if self._stop_event.is_set():
             break
@@ -70,9 +72,19 @@ if not self.wait:
     self._stop_event.set()
 ```
 
-Checked locally by applying this change as a patch: the reproduction then runs all three jobs, and the faultbed harness goes from 35 failing runs in 150 seeds to none.
+Checked locally by applying this change as a patch. The reproduction then runs all three jobs. The faultbed harness has no failures in 3,017 seeded runs; without the patch it fails 35 of the first 150. A first version of this sketch left out the `_new_job_event.is_set()` check. That version still failed 17 of 3,000 runs, all through the in-flight-fetch race described above.
 
 A regression test could mirror `test_worker_fetches_job_released_by_lock_without_polling` (#1676) with `wait=False`.
+
+## Replay artifact
+
+`artifacts/procrastinate-1-c3626eb7.json` (the HTML report next to it shows the trace). This is a shrunk failing run of the faultbed harness, replayable with faultbed from this repository:
+
+```
+faultbed replay bug-reports/artifacts/procrastinate-1-c3626eb7.json --target hunts/procrastinate/pc_harness.py:main
+```
+
+It needs procrastinate 3.12.0 installed. The plain-asyncio reproduction above is the one to attach to the issue: it needs nothing but procrastinate.
 
 ## How it was found
 

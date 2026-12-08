@@ -29,18 +29,27 @@ def load_target(target: str) -> Any:
         path = Path(location).resolve()
         if not path.is_file():
             raise SystemExit(f"faultbed: no such file: {location}")
-        name = f"_faultbed_target_{path.stem}"
         # Like pytest's rootdir handling: the file's directory and the current directory
         # are importable, so test files can import their sibling modules.
         for entry in (str(path.parent), str(Path.cwd())):
             if entry not in sys.path:
                 sys.path.insert(0, entry)
-        spec = importlib.util.spec_from_file_location(name, path)
-        if spec is None or spec.loader is None:
-            raise SystemExit(f"faultbed: cannot import {location}")
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[name] = module
-        spec.loader.exec_module(module)
+        # Import under the file's own name, as pytest and a plain import would: libraries
+        # put __module__ into names the trace records (task and job names), so another
+        # name would change the trace hash. Fall back only if that name is taken.
+        name = path.stem
+        existing = sys.modules.get(name)
+        if existing is not None and _module_path(existing) == path:
+            module = existing
+        else:
+            if existing is not None or not name.isidentifier():
+                name = f"_faultbed_target_{path.stem}"
+            spec = importlib.util.spec_from_file_location(name, path)
+            if spec is None or spec.loader is None:
+                raise SystemExit(f"faultbed: cannot import {location}")
+            module = importlib.util.module_from_spec(spec)
+            sys.modules[name] = module
+            spec.loader.exec_module(module)
     else:
         module = importlib.import_module(location)
     try:
@@ -48,6 +57,11 @@ def load_target(target: str) -> Any:
     except AttributeError:
         raise SystemExit(f"faultbed: {location} has no attribute {attr!r}") from None
     return _as_main(obj, target)
+
+
+def _module_path(module: Any) -> Path | None:
+    file = getattr(module, "__file__", None)
+    return Path(file).resolve() if file else None
 
 
 def _as_main(obj: Any, target: str) -> Any:

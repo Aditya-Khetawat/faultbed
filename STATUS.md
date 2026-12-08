@@ -1,21 +1,41 @@
 # Status
 
-## Current milestone: M5 (bug hunting in real code): IN PROGRESS (paused 2026-12-07)
+## Current milestone: M5 (bug hunting in real code): IN PROGRESS, all six shortlisted repos hunted (2026-12-08)
 
-**Done so far**
-- Shortlist approved by the human. Group 1 (agents executing tools): `openai/openai-agents-python`, `langchain-ai/langgraph`, `pydantic/pydantic-ai`. Group 2 (job and messaging libraries, using their in-memory test backends): `procrastinate`, `taskiq`, `faststream`. Stretch: `lnbits`. Dropped: polar (needs real Postgres/Redis), arq (inactive), MCP SDK and aiojobs (already hunted by SimLoop), inngest-py (needs an Inngest server).
-- Checked that all six run inside a Sim, deterministically (probe: openai-agents 0.26.2, langgraph 1.2.25, pydantic-ai-slim 2.79.0, procrastinate 3.12.0, taskiq 0.13.0, faststream 0.7.9). This required running anyio worker threads inline (commit `165ac70`).
-- `hunts/` and `bug-reports/LOG.md` created (no findings yet).
+**Outcome so far.** 6 repositories hunted. 2 draft reports written, **0 submitted, 0 confirmed by maintainers**. 1 known bug rediscovered. Details per repository, including the campaigns that found nothing, are in `bug-reports/LOG.md`.
 
-**Resume here: openai-agents harness** (`hunts/openai_agents/`). Planned invariants:
-1. each model-issued tool call executes at most once (keyed by `ToolContext.tool_call_id`);
-2. no tool side effect after `Runner.run` returns or raises (no orphan tools);
-3. every request to the model is a valid conversation (each tool call has exactly one result). The ScriptedModel policy validates this as the real API would (400);
-4. no unretrieved task exceptions or pending tasks destroyed (loop exception handler).
+| Repository | Version | Campaign | Result |
+|---|---|---|---|
+| openai-agents-python | 0.26.2 | 3,000 seeds + 3 searches | nothing found |
+| langgraph | 1.2.25 | fan-out 2,000 + 2 searches; agent 1,500 + 2 searches | nothing found |
+| pydantic-ai-slim | 2.79.0 | 3,000 seeds + 3 searches | nothing found |
+| procrastinate | 3.12.0 | 150 seeds; then 3,000 + 3 searches with the fix applied | **draft** `procrastinate-1.md`: a one-shot worker with `concurrency > 1` leaves lock-sharing jobs in `todo` |
+| taskiq | 0.13.0 | 150 seeds; then 3,000 + 3 searches with the fix applied | **draft** `taskiq-1.md`: `InMemoryBroker.wait_all()` returns while retries still run. Open PR taskiq#643 would fix it, so the draft is a comment for that PR |
+| faststream | 0.7.9 and `main` | 0.7.9: 300 seeds; `main`: 3,000 + 3 searches | known bug faststream#3366 (fixed on `main`, unreleased) rediscovered on 0.7.9; nothing new on `main` |
 
-Scenario knobs to draw from choices: tool count and parallel calls, `function_tool(timeout=..., timeout_behavior=...)`, `RunConfig(tool_execution=ToolExecutionConfig(max_function_tool_concurrency=...))`, `ModelSettings(retry=ModelRetrySettings(...))`, input guardrails (`run_in_parallel`, tripwire), `Runner.run_streamed` plus cancel. Relevant SDK code: `agents/run_internal/tool_execution.py` (parallel tools around lines 1610–1760, shielded invoke and timeout around 2090–2260 and 2420–2445) and `guardrails.py`. Probe environment: `.../scratchpad/m5probe` (recreate with `uv venv` plus the packages above if the scratchpad is cleared). Every finding must be reproduced with plain asyncio before it is drafted.
+Both drafts have a plain-asyncio reproduction (no faultbed needed), a verified suggested fix, and a shrunk replay artifact in `bug-reports/artifacts/`. Both artifacts replay exactly from the CLI and across repeated in-process runs.
 
-## Current milestone: M4 (LLM and tool boundary): acceptance checks met
+**Open for the human**
+- Review the drafts and submit them if they hold up. **I do not post anything.** `procrastinate-1.md` would be a new issue. `taskiq-1.md` suggests a comment on the open PR taskiq#643 rather than a new issue.
+- procrastinate-1 is unchecked on real PostgreSQL: none is available here. An untested Postgres reproduction is included. The in-memory connector emulates the fetch SQL, and the report says so.
+- Stretch target `lnbits` (payments) is not started. It needs an aiosqlite shim in faultbed (`limitations.md`: drivers are not shimmed). The alternative is moving to M6.
+
+**faultbed changes driven by the hunts**
+- `httpx2` routing, and anyio worker threads run inline (ADR-0007 and commit `165ac70`), so the OpenAI/Anthropic SDKs and pydantic-ai run unmodified.
+- Eager tasks (`asyncio.eager_task_factory`, used by LangGraph) are named, owned and killed with their process.
+- **Tasks and futures hash by creation number (ADR-0008).** taskiq iterates a set of tasks, and a saved artifact stopped replaying once the allocator shifted (2 of 8 in-process replays matched). Fixed; `tests/runtime/test_set_order.py` churns the allocator between runs.
+- **CLI file targets keep their module name (ADR-0008).** procrastinate and taskiq put `__module__` into task names that reach the trace, so the CLI's old `_faultbed_target_<stem>` name changed the hash.
+
+**Decisions closed (2026-12-08)**, under the human's delegation:
+- Both ADR-0008 decisions above. They strengthen determinism and narrow no scope.
+- Harnesses take `FAULTBED_PATCH_KNOWN=1` to apply the drafted fix, so a campaign can look for other bugs without the known one masking them.
+- faststream is hunted on `main` rather than 0.7.9, because 0.7.9's known bug is already fixed there. The harness is kept able to catch it on 0.7.9 as a check that it works (72 of 300 runs).
+
+**Lessons from triage**
+- My first procrastinate fix sketch was incomplete: 17 of 3,000 patched runs still failed, through a lock holder finishing while the final fetch was in flight. A patched campaign is what caught it. The draft now carries the tightened fix, which has 0 failures in 3,017 runs.
+- Search for duplicates before drafting. The faststream finding was a duplicate, and the taskiq one overlaps an open PR.
+
+## M4 (LLM and tool boundary): acceptance checks met
 
 ### Session 2026-12-06 (M4)
 
@@ -64,7 +84,7 @@ Scenario knobs to draw from choices: tool count and parallel calls, `function_to
 **Open questions for the human**
 - None right now. M5 involves choosing target repositories; I will propose a shortlist with reasons before writing harnesses.
 
-## M3 (search, shrinking, developer experience) (search, shrinking, developer experience): done (shrink target since met in M4: 96.1%)
+## M3 (search, shrinking, developer experience): done (shrink target since met in M4: 96.1%)
 
 ### Session 2026-12-05 (M3)
 

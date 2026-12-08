@@ -47,6 +47,32 @@ def _stop_when_done(fut: asyncio.Future[Any]) -> None:
     fut.get_loop().stop()
 
 
+class SimFuture(asyncio.Future[Any]):
+    """A future that hashes by its creation number on the loop, not by ``id()``: a set of
+    futures then iterates in the same order on every run."""
+
+    def __init__(self, *, loop: SimEventLoop) -> None:
+        self._faultbed_hash = loop.next_object_hash()
+        super().__init__(loop=loop)
+
+    def __hash__(self) -> int:
+        return self._faultbed_hash
+
+
+class SimTask(asyncio.Task[Any]):
+    """A task that hashes by its creation number on the loop, not by ``id()``. Programs
+    keep background tasks in sets (as the asyncio docs recommend) and iterate them; with
+    ``id()`` hashes that order follows memory addresses and differs between runs."""
+
+    def __init__(self, coro: Any, *, loop: SimEventLoop, **kwargs: Any) -> None:
+        # Set before Task.__init__: an eager task runs its first step inside it.
+        self._faultbed_hash = loop.next_object_hash()
+        super().__init__(coro, loop=loop, **kwargs)
+
+    def __hash__(self) -> int:
+        return self._faultbed_hash
+
+
 class SimEventLoop(asyncio.AbstractEventLoop):
     """A deterministic, virtual-time event loop for pure-async code."""
 
@@ -57,6 +83,7 @@ class SimEventLoop(asyncio.AbstractEventLoop):
         self._timers: list[tuple[float, int, asyncio.TimerHandle]] = []
         self._timer_seq = itertools.count()
         self._task_seq = itertools.count(1)
+        self._object_hash_seq = itertools.count(1)
         # Weak, so tracing never extends a task's lifetime (that would change when asyncio
         # reports "exception was never retrieved" or "destroyed but pending").
         self._live_tasks: dict[weakref.ref[asyncio.Task[Any]], str] = {}
@@ -141,7 +168,7 @@ class SimEventLoop(asyncio.AbstractEventLoop):
     # -- futures and tasks -----------------------------------------------------------------
 
     def create_future(self) -> asyncio.Future[Any]:
-        return asyncio.Future(loop=self)
+        return SimFuture(loop=self)
 
     def create_task(
         self,
@@ -155,7 +182,7 @@ class SimEventLoop(asyncio.AbstractEventLoop):
             # asyncio's default "Task-N" uses a process-wide counter; ours is per loop.
             name = self.next_task_name()
         if self._task_factory is None:
-            task: asyncio.Task[_T] = asyncio.Task(coro, loop=self, name=name, context=context)
+            task: asyncio.Task[_T] = SimTask(coro, loop=self, name=name, context=context)
         else:
             # typeshed's _TaskFactory omits `context`, but asyncio itself passes it.
             factory = cast("Callable[..., asyncio.Task[_T]]", self._task_factory)
@@ -163,6 +190,10 @@ class SimEventLoop(asyncio.AbstractEventLoop):
             task.set_name(name)
         self._register_task(task, name, context)
         return task
+
+    def next_object_hash(self) -> int:
+        """The hash of the next task or future: its creation number on this loop."""
+        return next(self._object_hash_seq)
 
     def next_task_name(self) -> str:
         """A deterministic name for a task (asyncio's "Task-N" counter is process-wide)."""
