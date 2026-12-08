@@ -1,6 +1,6 @@
 [project]
 name = "faultbed"
-version = "0.0.1.dev0"
+dynamic = ["version"]
 description = "Deterministic simulation testing for async Python services and AI agents: webhooks, queues, databases and LLM tools under seeded faults, with exact replay and shrinking."
 readme = "README.md"
 license = "Apache-2.0"
@@ -9,7 +9,7 @@ requires-python = ">=3.12"
 authors = [{ name = "Aditya Khetawat" }]
 keywords = ["testing", "asyncio", "deterministic-simulation", "fault-injection", "hypothesis", "webhooks", "agents"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 3 - Alpha",
     "Framework :: AsyncIO",
     "Framework :: Pytest",
     "Intended Audience :: Developers",
@@ -26,6 +26,13 @@ dependencies = [
     "hypothesis>=6.100",
     "time-machine>=2.14",
 ]
+
+[project.urls]
+Homepage = "https://github.com/Aditya-Khetawat/faultbed"
+Documentation = "https://github.com/Aditya-Khetawat/faultbed/tree/main/docs"
+Source = "https://github.com/Aditya-Khetawat/faultbed"
+Issues = "https://github.com/Aditya-Khetawat/faultbed/issues"
+Changelog = "https://github.com/Aditya-Khetawat/faultbed/blob/main/CHANGELOG.md"
 
 [project.scripts]
 faultbed = "faultbed.cli:main"
@@ -44,14 +51,30 @@ dev = [
     "openai>=3.65.0",
     "anthropic>=2.17.0",
     "aiosqlite>=0.20",
+    "sqlalchemy[asyncio]>=2.0",
 ]
 
 [build-system]
 requires = ["hatchling>=1.26"]
 build-backend = "hatchling.build"
 
+[tool.hatch.version]
+path = "src/faultbed/__init__.py"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/faultbed"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src/faultbed",
+    "/tests",
+    "/examples",
+    "/docs",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE",
+    "/pyproject.toml",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -66,6 +89,8 @@ markers = [
 line-length = 100
 target-version = "py312"
 src = ["src", "tests"]
+# Markdown excerpts in docs/ are copied verbatim from example files (indentation included).
+extend-exclude = ["*.md"]
 
 [tool.ruff.lint]
 select = [
@@ -81,6 +106,8 @@ ignore = [
 # so imports must not move under TYPE_CHECKING. try/except/pass reads better in scenarios.
 "examples/**" = ["TC", "SIM105"]
 "bench/**" = ["TC"]
+# The rendered benchmark page uses the multiplication sign on purpose.
+"bench/render.py" = ["TC", "RUF001"]
 # Hunting harnesses: frameworks resolve annotations at runtime (ToolContext), and
 # campaign scripts put their own folder on sys.path before importing harnesses.
 "hunts/**" = ["TC", "SIM105", "E402", "E501"]

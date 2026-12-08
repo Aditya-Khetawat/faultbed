@@ -6,7 +6,7 @@ faultbed makes an async Python program deterministic by controlling its event lo
 
 | What | What happens | What to do instead |
 |---|---|---|
-| Real sockets, DNS (`socket.connect`, `create_connection`, `getaddrinfo`, `loop.create_connection`, `sock_*`, ...) | raises | Route HTTP through the simulated ASGI app or the outbound HTTP router (M2) |
+| Real sockets, DNS (`socket.connect`, `create_connection`, `getaddrinfo`, `loop.create_connection`, `sock_*`, ...) | raises | Route HTTP through the simulated ASGI app or the outbound HTTP router |
 | OS threads (`threading.Thread.start`, `call_soon_threadsafe` from another thread) | raises | Use tasks |
 | `loop.run_in_executor(<real executor>, ...)`, `set_default_executor` | raises | `run_in_executor(None, ...)` runs the function **inline**, which under-approximates thread-pool concurrency (for example FastAPI's synchronous endpoints) and is noted in the trace |
 | anyio worker threads (`anyio.to_thread.run_sync`: Starlette/FastAPI sync endpoints, sync tools in agent frameworks) | run **inline** | Same under-approximation: two sync endpoints never overlap in a simulation |
@@ -16,7 +16,7 @@ faultbed makes an async Python program deterministic by controlling its event lo
 
 Real Postgres, Redis or multiple OS processes are out of scope for v0.1.
 
-## Simulated infrastructure (M2)
+## Simulated infrastructure
 
 - **Database: SQLite semantics only.** `sim.db` is SQLite in WAL mode on a temporary file (ADR-0005): readers see the last committed snapshot, and writers serialise. `SQLITE_BUSY` is retried in virtual time up to `busy_timeout`, and `SQLITE_BUSY_SNAPSHOT` is raised immediately. faultbed does not claim Postgres isolation behaviour: a race that Postgres's `READ COMMITTED` would allow may show up differently, or not at all.
 - **Databases: SimDB, or aiosqlite.** Use faultbed's async DB adapter (`await sim.db.connect()`), or aiosqlite directly or through SQLAlchemy's `sqlite+aiosqlite` dialect. Inside a simulation, aiosqlite's calls run on the loop thread as simulated I/O (ADR-0009). Other drivers (asyncpg, psycopg) open sockets and fail loudly. An application's own SQLite files persist between runs, so a harness must give each run a fresh copy.

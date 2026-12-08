@@ -1,6 +1,6 @@
 # Concepts
 
-This page grows with each milestone. Sections marked *(M2+)* describe planned behaviour.
+How faultbed works, from the runtime up. For worked examples, see the [cookbook](cookbook.md); for what is not simulated, see [limitations](limitations.md).
 
 ## Determinism
 
@@ -31,7 +31,7 @@ Every nondeterministic decision is an integer `0 <= v < n` drawn under a descrip
 
 `SimResult.to_artifact(test_id)` stores the choice sequence, the configuration, the versions, the expected trace hash and the failure. `faultbed replay artifact.json` re-runs it and fails loudly if the trace hash differs.
 
-## Simulated I/O and faults (M2)
+## Simulated I/O and faults
 
 Every simulated operation goes through one primitive, `Sim.io` (ADR-0005). It sleeps for a latency chosen from the component's `LatencyDist`, then has a chance to crash the calling process *before* the effect. It applies the effect atomically, then has a chance to crash *after* the effect (the caller never learns of it). For network operations it may then lose the response, and finally it sleeps for the response latency. Fault rates live in `SimConfig(faults=...)`. Presets include `faults.none()`, `faults.webhooks(...)` and `faults.crashes(rate)`.
 
@@ -44,14 +44,14 @@ Every simulated operation goes through one primitive, `Sim.io` (ADR-0005). It sl
 | KV | `sim.kv`: `get`, `set`, `delete`, `set_if_absent`, `compare_and_set`, `incr`, TTL | latency, crash points |
 | SQL | `conn = await sim.db.connect()`: `execute`, `fetchone`, `scalar`, `transaction()`; `sim.db.count(...)` for invariants | per-statement latency, crash before/after effect (open transactions roll back), BUSY retry |
 
-## Invariants and liveness (M2)
+## Invariants and liveness
 
 - `@sim.invariant` (or `sim.invariant(check)`) runs after every loop step that changed durable state or recorded a side effect (`sim.effect(key)`). A violation stops the run at that virtual instant, and the failure names the invariant.
 - Helpers: `at_most_once(key)`, `exactly_once(key)` (at quiescence), `monotonic(fn)` and `converges_to(actual, expected)` (at quiescence).
 - `await sim.run_until_quiet(max_virtual_time=...)` waits until no infrastructure work is pending, then runs the quiescence checks. `sim.eventually(pred, within=...)` and `await sim.wait_until(pred, timeout=...)` express liveness. Missing the bound is a `liveness` failure.
 - `faultbed.sweep(main, seeds=N, config=...)` runs seeds in order until the first failure.
 
-## Search, shrinking and verification (M3)
+## Search, shrinking and verification
 
 `faultbed.search(main, config=..., max_examples=200)` lets Hypothesis choose every decision of every run (`HypothesisChoices`). When a run fails, Hypothesis shrinks its choice sequence towards 0: fewer faults, shorter delays (ADR-0004). Each failure *signature* (kind plus invariant or exception type) is its own exception class, so shrinking never wanders to a different bug (ADR-0006). The smallest run with the first failure's signature is then **verified**: it is replayed from its recorded choices and must give the same signature and trace hash. Only then is it saved as `.faultbed/failures/<test>-<hash>.json` with an HTML report next to it.
 
@@ -70,7 +70,7 @@ async def test_something(sim: faultbed.Sim, tmp_path) -> None: ...
 - Other fixtures may follow `sim`. They are created once per test, outside the simulation.
 - Options: `--faultbed-examples N`, `--faultbed-derandomize` (the default when `$CI` is set), `--faultbed-dir`, `--faultbed-no-save`, and `--faultbed-replay ARTIFACT`, which replays a saved failure in the test it came from.
 
-## Agents: the LLM and tool boundary (M4)
+## Agents: the LLM and tool boundary
 
 The OpenAI and Anthropic SDKs run **unmodified** inside a simulation: their default HTTP clients (built on `httpx2`) are routed like any other (ADR-0007). Point their API host at a model:
 

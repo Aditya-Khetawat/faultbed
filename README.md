@@ -6,14 +6,14 @@ A webhook is delivered twice and the customer is charged twice. A `subscription.
 
 These bugs pass code review and CI because ordinary tests run one schedule: the happy, in-order, no-crash one. faultbed runs your **unmodified** async code inside a simulated world. Time is virtual. HTTP calls, database statements, webhook deliveries, queue messages, LLM calls and crashes are all timed from a seed. Invariants are checked after every step, and any failure replays exactly and shrinks to a minimal schedule.
 
-> **Status: pre-alpha (milestone M4 done; not yet on PyPI).** It works today: the deterministic runtime, simulated infrastructure (ASGI workers, HTTP, webhooks, queue, KV, SQLite) with seeded faults, invariants, Hypothesis search plus shrinking, the pytest plugin, the HTML report, the CLI, the lint, and the LLM/tool boundary (the OpenAI and Anthropic SDKs unmodified, cassettes, a scripted model, tool tracking). Still to come: the real-world bug hunt (M5) and benchmarks plus a release (M6). Progress is tracked in [STATUS.md](STATUS.md).
+> **Status: alpha (0.1.0).** The deterministic runtime, simulated infrastructure (ASGI workers, HTTP, webhooks, queues, KV, SQLite, aiosqlite and so SQLAlchemy async), seeded faults, invariants, Hypothesis search plus shrinking, the pytest plugin, the HTML report, the CLI, the lint, and the LLM/tool boundary all work. The API may still change before 1.0. Measured results: [docs/benchmarks.md](docs/benchmarks.md). Progress: [STATUS.md](STATUS.md).
 
 ## Quickstart (about five minutes)
 
-**1. Install.** faultbed is not on PyPI yet, so install it from GitHub. FastAPI is needed for this example only.
+**1. Install.** Python 3.12 or 3.13. FastAPI is needed for this example only.
 
 ```
-pip install "faultbed @ git+https://github.com/Aditya-Khetawat/faultbed" fastapi pytest
+pip install faultbed fastapi pytest
 ```
 
 **2. A webhook handler with a bug.** Copy [`examples/quickstart/billing.py`](examples/quickstart/billing.py). It charges once per `payment_intent.succeeded` event, but "already processed?" and the inserts are separate statements.
@@ -85,6 +85,8 @@ faultbed ran your unmodified FastAPI handler on two simulated workers, in virtua
 
 `pytest test_billing.py` now passes all 200 examples.
 
+More recipes (webhooks out of order, crashed queue consumers, an agent that repeats a tool call, FastAPI with SQLAlchemy) are in the [cookbook](docs/cookbook.md).
+
 Other commands:
 
 ```
@@ -103,8 +105,40 @@ Deterministic simulation for plain asyncio is no longer new: several Python libr
 1. **Application-level fault models.** A multi-worker ASGI app (FastAPI or Starlette, unmodified); webhooks with at-least-once delivery, duplicates and reordering; queues with visibility timeouts; a SQL database with a yield point per statement, crash mid-transaction and "commit applied but response lost". Other tools simulate TCP sockets and disks, not these semantics.
 2. **The LLM and tool boundary.** The OpenAI and Anthropic SDKs run unmodified inside the simulation. Record an agent's model calls once and replay them offline (identical trace, no API key), or explore paths that were never recorded with a `ScriptedModel`. `@faultbed.tool` turns "refund at most once" into an invariant. See [examples/agent_refunds](examples/agent_refunds).
 3. **No false positives from impossible schedules.** faultbed never reorders asyncio's ready queue ([ADR-0001](docs/adr/0001-no-ready-queue-reordering.md)). Every failure it reports is a run real asyncio could produce under some I/O timing. This was checked against asyncio's own loop on 10,000 random programs.
-4. **Hypothesis as the search engine, plus a minimizer**, so failures shrink to their cause. All ten planted bugs ([examples/planted_bugs](examples/planted_bugs)) are found in seconds. Most shrink to a single decision, such as *the worker crashed right after the refund took effect*, and each is verified by replay. Every fixed version passes 500 seeds.
-5. **Evidence from real code** *(M5).* Success is judged by bugs that maintainers of real open-source projects confirm. They will be logged honestly in `bug-reports/LOG.md`, including campaigns that find nothing.
+4. **Hypothesis as the search engine, plus a minimizer**, so failures shrink to their cause. All ten planted bugs ([examples/planted_bugs](examples/planted_bugs)) are found within the default budget, in a median of 55 ms of wall time (the slowest, 750 ms). Most shrink to a single decision, such as *the worker crashed right after the refund took effect*, and each is verified by replay. No fixed version fails (5,000 seeded runs and 6,383 search examples). The same scenarios run as a plain stress test (real time, random timing, 60 s per bug) found 3 of the 10, and 8 when the faults were drawn at random too. See [benchmarks](docs/benchmarks.md), including where a plain stress test does as well.
+5. **Evidence from real code.** faultbed was used to hunt bugs in seven open-source projects. The results so far are below, including the campaigns that found nothing.
+
+## Results on real code
+
+Every repository tried is logged in [bug-reports/LOG.md](bug-reports/LOG.md). **No finding has been confirmed by a maintainer yet:** the draft reports are written, and none has been submitted.
+
+| Project | Result |
+|---|---|
+| openai-agents-python, langgraph, pydantic-ai | nothing found (3,000-seed sweeps plus Hypothesis searches each) |
+| procrastinate | draft: a one-shot worker with `concurrency > 1` leaves jobs that share a lock in `todo` |
+| taskiq | draft: `InMemoryBroker.wait_all()` returns while retries are still running (an open PR would fix it) |
+| faststream | rediscovered a known bug, already fixed on `main`; nothing new on `main` |
+| lnbits | one finding, to be reported privately as the project's security policy asks; details after disclosure |
+
+### Reproduce a finding yourself
+
+The taskiq finding needs only this repository and taskiq 0.13.0. With faultbed installed:
+
+```
+git clone https://github.com/Aditya-Khetawat/faultbed && cd faultbed
+pip install faultbed taskiq==0.13.0
+python bug-reports/repro/taskiq_wait_all_retry.py         # plain asyncio, no faultbed
+faultbed replay bug-reports/artifacts/taskiq-1-728d4a83.json --target hunts/taskiq/tq_harness.py:main
+faultbed report bug-reports/artifacts/taskiq-1-728d4a83.json --target hunts/taskiq/tq_harness.py:main
+```
+
+The replay re-runs the shrunk failing schedule exactly and checks its trace hash. The artifact was recorded on Python 3.12, and other Python versions warn that the trace may differ. [bug-reports/taskiq-1.md](bug-reports/taskiq-1.md) explains the bug. To see one of the ten planted bugs found, shrunk and replayed (from the same clone, with `pip install faultbed fastapi`):
+
+```
+python examples/planted_bugs/run.py crash_after_external_call            # finds and shrinks it
+python examples/planted_bugs/run.py crash_after_external_call --replay .faultbed/failures/<artifact>.json
+python examples/planted_bugs/run.py crash_after_external_call --fixed    # the fix passes
+```
 
 ## Prior art
 
@@ -112,7 +146,7 @@ The full survey, with sources and caveats, is in [docs/prior-art.md](docs/prior-
 
 | Tool | Unmodified async Python | Webhook/queue fault models | LLM/tool record and replay | Hypothesis shrinking | Maintainer-confirmed bugs |
 |---|---|---|---|---|---|
-| **faultbed** (goal) | Yes | Yes | Yes | Yes | Goal: at least 3 |
+| **faultbed** | Yes | Yes | Yes | Yes | None yet (3 drafts; see above) |
 | [SimLoop (Usman-Siddiqi)](https://github.com/Usman-Siddiqi/SimLoop) | Yes | Network and simulated servers only | No | Own shrinker | 45 library bugs it calls confirmed; by its own account none reported upstream yet |
 | [seedwright](https://github.com/VideoGameOutlaw/seedwright) | Yes | Network, disk, power loss | No | Own 1-minimal shrinker | Planted bugs only |
 | [simloop (dhruvl)](https://github.com/dhruvl/simloop), [detloop](https://github.com/raunaksahahere/detloop), [seedloop](https://github.com/klimavojtech2002/seedloop), simloom, Detangle | Yes (seedloop: logic only) | Network | No | No / own | Not claimed |
@@ -123,14 +157,14 @@ The full survey, with sources and caveats, is in [docs/prior-art.md](docs/prior-
 | VCR.py, pytest-recording, LLM cassette libraries | n/a | No | Yes | No | n/a |
 | Temporal / DBOS replay testing | Only their own workflows | Their own retries | No | No | n/a |
 
-## Limitations (planned v0.1 boundary)
+## Limitations (v0.1)
 
 - Real threads, subprocesses, real Postgres/Redis and multiple OS processes are **not** simulated. Using them inside a simulation fails loudly.
 - `run_in_executor` runs the function inline. This under-approximates thread-pool concurrency, for example FastAPI's synchronous endpoints.
-- The database is SQLite with SQLite semantics. faultbed does not claim Postgres isolation behaviour.
+- The database is SQLite with SQLite semantics (SimDB, or your own aiosqlite/SQLAlchemy code). faultbed does not claim Postgres isolation behaviour, and drivers that open sockets (asyncpg) are refused.
 - The webhook fault model is generic. It does not faithfully model any specific vendor.
 
-Full list: [docs/limitations.md](docs/limitations.md). Concepts: [docs/concepts.md](docs/concepts.md).
+Full list: [docs/limitations.md](docs/limitations.md). Concepts: [docs/concepts.md](docs/concepts.md). Recipes: [docs/cookbook.md](docs/cookbook.md). Design decisions: [docs/adr](docs/adr).
 
 ## License
 

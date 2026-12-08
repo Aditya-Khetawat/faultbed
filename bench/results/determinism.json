@@ -1,0 +1,95 @@
+{
+ "faultbed": "0.1.0",
+ "python": "3.12.4",
+ "platform": "Windows-11-10.0.26300-SP0",
+ "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+ "date": "2026-12-08",
+ "targets": [
+  {
+   "target": "toy",
+   "seed": 0,
+   "reruns": 10000,
+   "distinct_hashes": 1,
+   "seconds": 13.64
+  },
+  {
+   "target": "crashy_worker",
+   "seed": 3,
+   "reruns": 10000,
+   "distinct_hashes": 1,
+   "seconds": 15.0
+  },
+  {
+   "target": "agent_tool_reexecuted_on_resume (buggy)",
+   "seed": 0,
+   "reruns": 1000,
+   "distinct_hashes": 1,
+   "seconds": 25.84
+  },
+  {
+   "target": "crash_after_external_call (buggy)",
+   "seed": 0,
+   "reruns": 1000,
+   "distinct_hashes": 1,
+   "seconds": 8.18
+  },
+  {
+   "target": "double_charge_duplicate_webhook (buggy)",
+   "seed": 0,
+   "reruns": 1000,
+   "distinct_hashes": 1,
+   "seconds": 10.97
+  },
+  {
+   "target": "lock_leak_on_cancel (buggy)",
+   "seed": 0,
+   "reruns": 1000,
+   "distinct_hashes": 1,
+   "seconds": 39.96
+  },
+  {
+   "target": "lost_update_counter (buggy)",
+   "seed": 0,
+   "reruns": 1000,
+   "distinct_hashes": 1,
+   "seconds": 8.89
+  },
+  {
+   "target": "missing_outbox (buggy)",
+   "seed": 0,
+   "reruns": 1000,
+   "distinct_hashes": 1,
+   "seconds": 19.9
+  },
+  {
+   "target": "out_of_order_subscription (buggy)",
+   "seed": 0,
+   "reruns": 1000,
+   "distinct_hashes": 1,
+   "seconds": 5.3
+  },
+  {
+   "target": "oversell_inventory (buggy)",
+   "seed": 0,
+   "reruns": 1000,
+   "distinct_hashes": 1,
+   "seconds": 11.06
+  },
+  {
+   "target": "queue_visibility_timeout_double_work (buggy)",
+   "seed": 0,
+   "reruns": 1000,
+   "distinct_hashes": 1,
+   "seconds": 7.27
+  },
+  {
+   "target": "retry_without_idempotency_key (buggy)",
+   "seed": 0,
+   "reruns": 1000,
+   "distinct_hashes": 1,
+   "seconds": 2.65
+  }
+ ],
+ "total_reruns": 30000,
+ "all_identical": true
+}

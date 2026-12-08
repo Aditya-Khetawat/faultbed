@@ -1,0 +1,102 @@
+{
+ "faultbed": "0.1.0",
+ "python": "3.12.4",
+ "platform": "Windows-11-10.0.26300-SP0",
+ "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+ "date": "2026-12-08",
+ "repeats": 20,
+ "bugs": [
+  {
+   "bug": "agent_tool_reexecuted_on_resume",
+   "seed": 4,
+   "choices": 69,
+   "run_ms": 9.94,
+   "replay_ms": 10.02,
+   "overhead": 0.009,
+   "reproduced_exactly": true
+  },
+  {
+   "bug": "crash_after_external_call",
+   "seed": 0,
+   "choices": 38,
+   "run_ms": 4.63,
+   "replay_ms": 4.95,
+   "overhead": 0.068,
+   "reproduced_exactly": true
+  },
+  {
+   "bug": "double_charge_duplicate_webhook",
+   "seed": 7,
+   "choices": 21,
+   "run_ms": 3.94,
+   "replay_ms": 4.04,
+   "overhead": 0.027,
+   "reproduced_exactly": true
+  },
+  {
+   "bug": "lock_leak_on_cancel",
+   "seed": 0,
+   "choices": 452,
+   "run_ms": 17.92,
+   "replay_ms": 17.9,
+   "overhead": -0.001,
+   "reproduced_exactly": true
+  },
+  {
+   "bug": "lost_update_counter",
+   "seed": 0,
+   "choices": 28,
+   "run_ms": 5.93,
+   "replay_ms": 6.33,
+   "overhead": 0.067,
+   "reproduced_exactly": true
+  },
+  {
+   "bug": "missing_outbox",
+   "seed": 2,
+   "choices": 36,
+   "run_ms": 5.02,
+   "replay_ms": 5.32,
+   "overhead": 0.059,
+   "reproduced_exactly": true
+  },
+  {
+   "bug": "out_of_order_subscription",
+   "seed": 4,
+   "choices": 20,
+   "run_ms": 3.72,
+   "replay_ms": 3.89,
+   "overhead": 0.047,
+   "reproduced_exactly": true
+  },
+  {
+   "bug": "oversell_inventory",
+   "seed": 0,
+   "choices": 23,
+   "run_ms": 5.26,
+   "replay_ms": 5.45,
+   "overhead": 0.036,
+   "reproduced_exactly": true
+  },
+  {
+   "bug": "queue_visibility_timeout_double_work",
+   "seed": 0,
+   "choices": 48,
+   "run_ms": 3.25,
+   "replay_ms": 3.48,
+   "overhead": 0.074,
+   "reproduced_exactly": true
+  },
+  {
+   "bug": "retry_without_idempotency_key",
+   "seed": 0,
+   "choices": 5,
+   "run_ms": 1.49,
+   "replay_ms": 1.59,
+   "overhead": 0.067,
+   "reproduced_exactly": true
+  }
+ ],
+ "all_reproduced_exactly": true,
+ "median_overhead": 0.053
+}

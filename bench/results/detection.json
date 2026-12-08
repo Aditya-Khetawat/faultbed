@@ -1,0 +1,636 @@
+{
+ "faultbed": "0.1.0",
+ "python": "3.12.4",
+ "platform": "Windows-11-10.0.26300-SP0",
+ "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+ "date": "2026-12-08",
+ "default_examples": 200,
+ "searches_per_bug": 5,
+ "baseline_budget_seconds": 60.0,
+ "bugs": [
+  {
+   "bug": "agent_tool_reexecuted_on_resume",
+   "sweep": {
+    "found": true,
+    "seeds_to_first": 5,
+    "seconds": 0.169
+   },
+   "search": [
+    {
+     "seed": 0,
+     "found": true,
+     "first_example": 3,
+     "time_to_first": 0.089
+    },
+    {
+     "seed": 1,
+     "found": true,
+     "first_example": 7,
+     "time_to_first": 0.216
+    },
+    {
+     "seed": 2,
+     "found": true,
+     "first_example": 67,
+     "time_to_first": 3.03
+    },
+    {
+     "seed": 3,
+     "found": true,
+     "first_example": 5,
+     "time_to_first": 0.133
+    },
+    {
+     "seed": 4,
+     "found": true,
+     "first_example": 3,
+     "time_to_first": 0.095
+    }
+   ],
+   "search_found": 5,
+   "search_median_time_to_first": 0.133,
+   "baseline": [
+    {
+     "variant": "naive",
+     "found": false,
+     "runs": 7,
+     "time_to_first": null,
+     "budget_seconds": 60.0,
+     "median_run_seconds": 9.001
+    },
+    {
+     "variant": "naive+faults",
+     "found": true,
+     "runs": 5,
+     "time_to_first": 56.124,
+     "failure": "invariant:at_most_once(refund:o-1)",
+     "median_run_seconds": 13.001
+    }
+   ],
+   "speedup_vs_naive": null,
+   "speedup_vs_naive_faults": 422.0
+  },
+  {
+   "bug": "crash_after_external_call",
+   "sweep": {
+    "found": true,
+    "seeds_to_first": 1,
+    "seconds": 0.016
+   },
+   "search": [
+    {
+     "seed": 0,
+     "found": true,
+     "first_example": 3,
+     "time_to_first": 0.039
+    },
+    {
+     "seed": 1,
+     "found": true,
+     "first_example": 33,
+     "time_to_first": 0.365
+    },
+    {
+     "seed": 2,
+     "found": true,
+     "first_example": 9,
+     "time_to_first": 0.077
+    },
+    {
+     "seed": 3,
+     "found": true,
+     "first_example": 7,
+     "time_to_first": 0.042
+    },
+    {
+     "seed": 4,
+     "found": true,
+     "first_example": 54,
+     "time_to_first": 0.338
+    }
+   ],
+   "search_found": 5,
+   "search_median_time_to_first": 0.077,
+   "baseline": [
+    {
+     "variant": "naive",
+     "found": false,
+     "runs": 13,
+     "time_to_first": null,
+     "budget_seconds": 60.0,
+     "median_run_seconds": 4.002
+    },
+    {
+     "variant": "naive+faults",
+     "found": true,
+     "runs": 4,
+     "time_to_first": 26.694,
+     "failure": "invariant:at_most_once(charge:order-2)",
+     "median_run_seconds": 6.502
+    }
+   ],
+   "speedup_vs_naive": null,
+   "speedup_vs_naive_faults": 346.7
+  },
+  {
+   "bug": "double_charge_duplicate_webhook",
+   "sweep": {
+    "found": true,
+    "seeds_to_first": 8,
+    "seconds": 0.085
+   },
+   "search": [
+    {
+     "seed": 0,
+     "found": true,
+     "first_example": 7,
+     "time_to_first": 0.112
+    },
+    {
+     "seed": 1,
+     "found": true,
+     "first_example": 82,
+     "time_to_first": 0.793
+    },
+    {
+     "seed": 2,
+     "found": true,
+     "first_example": 50,
+     "time_to_first": 0.305
+    },
+    {
+     "seed": 3,
+     "found": true,
+     "first_example": 9,
+     "time_to_first": 0.047
+    },
+    {
+     "seed": 4,
+     "found": true,
+     "first_example": 154,
+     "time_to_first": 0.877
+    }
+   ],
+   "search_found": 5,
+   "search_median_time_to_first": 0.305,
+   "baseline": [
+    {
+     "variant": "naive",
+     "found": false,
+     "runs": 118,
+     "time_to_first": null,
+     "budget_seconds": 60.0,
+     "median_run_seconds": 0.496
+    },
+    {
+     "variant": "naive+faults",
+     "found": true,
+     "runs": 3,
+     "time_to_first": 3.017,
+     "failure": "invariant:at_most_one_charge",
+     "median_run_seconds": 0.758
+    }
+   ],
+   "speedup_vs_naive": null,
+   "speedup_vs_naive_faults": 9.9
+  },
+  {
+   "bug": "lock_leak_on_cancel",
+   "sweep": {
+    "found": true,
+    "seeds_to_first": 1,
+    "seconds": 0.019
+   },
+   "search": [
+    {
+     "seed": 0,
+     "found": true,
+     "first_example": 17,
+     "time_to_first": 0.376
+    },
+    {
+     "seed": 1,
+     "found": true,
+     "first_example": 13,
+     "time_to_first": 0.28
+    },
+    {
+     "seed": 2,
+     "found": true,
+     "first_example": 42,
+     "time_to_first": 1.053
+    },
+    {
+     "seed": 3,
+     "found": true,
+     "first_example": 9,
+     "time_to_first": 0.149
+    },
+    {
+     "seed": 4,
+     "found": true,
+     "first_example": 34,
+     "time_to_first": 0.718
+    }
+   ],
+   "search_found": 5,
+   "search_median_time_to_first": 0.376,
+   "baseline": [
+    {
+     "variant": "naive",
+     "found": false,
+     "runs": 0,
+     "time_to_first": null,
+     "budget_seconds": 60.0,
+     "median_run_seconds": null
+    },
+    {
+     "variant": "naive+faults",
+     "found": false,
+     "runs": 0,
+     "time_to_first": null,
+     "budget_seconds": 60.0,
+     "median_run_seconds": null
+    }
+   ],
+   "speedup_vs_naive": null,
+   "speedup_vs_naive_faults": null
+  },
+  {
+   "bug": "lost_update_counter",
+   "sweep": {
+    "found": true,
+    "seeds_to_first": 1,
+    "seconds": 0.039
+   },
+   "search": [
+    {
+     "seed": 0,
+     "found": true,
+     "first_example": 1,
+     "time_to_first": 0.018
+    },
+    {
+     "seed": 1,
+     "found": true,
+     "first_example": 1,
+     "time_to_first": 0.009
+    },
+    {
+     "seed": 2,
+     "found": true,
+     "first_example": 1,
+     "time_to_first": 0.016
+    },
+    {
+     "seed": 3,
+     "found": true,
+     "first_example": 1,
+     "time_to_first": 0.01
+    },
+    {
+     "seed": 4,
+     "found": true,
+     "first_example": 1,
+     "time_to_first": 0.01
+    }
+   ],
+   "search_found": 5,
+   "search_median_time_to_first": 0.01,
+   "baseline": [
+    {
+     "variant": "naive",
+     "found": true,
+     "runs": 1,
+     "time_to_first": 0.266,
+     "failure": "exception:AssertionError",
+     "median_run_seconds": 0.266
+    },
+    {
+     "variant": "naive+faults",
+     "found": true,
+     "runs": 1,
+     "time_to_first": 0.241,
+     "failure": "exception:AssertionError",
+     "median_run_seconds": 0.241
+    }
+   ],
+   "speedup_vs_naive": 26.6,
+   "speedup_vs_naive_faults": 24.1
+  },
+  {
+   "bug": "missing_outbox",
+   "sweep": {
+    "found": true,
+    "seeds_to_first": 3,
+    "seconds": 0.026
+   },
+   "search": [
+    {
+     "seed": 0,
+     "found": true,
+     "first_example": 5,
+     "time_to_first": 0.046
+    },
+    {
+     "seed": 1,
+     "found": true,
+     "first_example": 124,
+     "time_to_first": 3.164
+    },
+    {
+     "seed": 2,
+     "found": true,
+     "first_example": 47,
+     "time_to_first": 0.75
+    },
+    {
+     "seed": 3,
+     "found": true,
+     "first_example": 38,
+     "time_to_first": 0.436
+    },
+    {
+     "seed": 4,
+     "found": true,
+     "first_example": 40,
+     "time_to_first": 1.501
+    }
+   ],
+   "search_found": 5,
+   "search_median_time_to_first": 0.75,
+   "baseline": [
+    {
+     "variant": "naive",
+     "found": false,
+     "runs": 140,
+     "time_to_first": null,
+     "budget_seconds": 60.0,
+     "median_run_seconds": 0.424
+    },
+    {
+     "variant": "naive+faults",
+     "found": true,
+     "runs": 1,
+     "time_to_first": 4.617,
+     "failure": "invariant:no_email_without_a_user",
+     "median_run_seconds": 4.617
+    }
+   ],
+   "speedup_vs_naive": null,
+   "speedup_vs_naive_faults": 6.2
+  },
+  {
+   "bug": "out_of_order_subscription",
+   "sweep": {
+    "found": true,
+    "seeds_to_first": 5,
+    "seconds": 0.042
+   },
+   "search": [
+    {
+     "seed": 0,
+     "found": true,
+     "first_example": 40,
+     "time_to_first": 0.302
+    },
+    {
+     "seed": 1,
+     "found": true,
+     "first_example": 3,
+     "time_to_first": 0.022
+    },
+    {
+     "seed": 2,
+     "found": true,
+     "first_example": 5,
+     "time_to_first": 0.031
+    },
+    {
+     "seed": 3,
+     "found": true,
+     "first_example": 5,
+     "time_to_first": 0.033
+    },
+    {
+     "seed": 4,
+     "found": true,
+     "first_example": 33,
+     "time_to_first": 0.219
+    }
+   ],
+   "search_found": 5,
+   "search_median_time_to_first": 0.033,
+   "baseline": [
+    {
+     "variant": "naive",
+     "found": false,
+     "runs": 43,
+     "time_to_first": null,
+     "budget_seconds": 60.0,
+     "median_run_seconds": 1.363
+    },
+    {
+     "variant": "naive+faults",
+     "found": true,
+     "runs": 5,
+     "time_to_first": 11.229,
+     "failure": "invariant:subscription_status_matches_provider",
+     "median_run_seconds": 1.247
+    }
+   ],
+   "speedup_vs_naive": null,
+   "speedup_vs_naive_faults": 340.3
+  },
+  {
+   "bug": "oversell_inventory",
+   "sweep": {
+    "found": true,
+    "seeds_to_first": 1,
+    "seconds": 0.037
+   },
+   "search": [
+    {
+     "seed": 0,
+     "found": true,
+     "first_example": 1,
+     "time_to_first": 0.019
+    },
+    {
+     "seed": 1,
+     "found": true,
+     "first_example": 1,
+     "time_to_first": 0.01
+    },
+    {
+     "seed": 2,
+     "found": true,
+     "first_example": 1,
+     "time_to_first": 0.009
+    },
+    {
+     "seed": 3,
+     "found": true,
+     "first_example": 1,
+     "time_to_first": 0.01
+    },
+    {
+     "seed": 4,
+     "found": true,
+     "first_example": 1,
+     "time_to_first": 0.011
+    }
+   ],
+   "search_found": 5,
+   "search_median_time_to_first": 0.01,
+   "baseline": [
+    {
+     "variant": "naive",
+     "found": true,
+     "runs": 1,
+     "time_to_first": 0.169,
+     "failure": "invariant:never_oversold",
+     "median_run_seconds": 0.169
+    },
+    {
+     "variant": "naive+faults",
+     "found": true,
+     "runs": 1,
+     "time_to_first": 0.138,
+     "failure": "invariant:never_oversold",
+     "median_run_seconds": 0.138
+    }
+   ],
+   "speedup_vs_naive": 16.9,
+   "speedup_vs_naive_faults": 13.8
+  },
+  {
+   "bug": "queue_visibility_timeout_double_work",
+   "sweep": {
+    "found": true,
+    "seeds_to_first": 1,
+    "seconds": 0.009
+   },
+   "search": [
+    {
+     "seed": 0,
+     "found": true,
+     "first_example": 3,
+     "time_to_first": 0.046
+    },
+    {
+     "seed": 1,
+     "found": true,
+     "first_example": 3,
+     "time_to_first": 0.019
+    },
+    {
+     "seed": 2,
+     "found": true,
+     "first_example": 9,
+     "time_to_first": 0.056
+    },
+    {
+     "seed": 3,
+     "found": true,
+     "first_example": 3,
+     "time_to_first": 0.013
+    },
+    {
+     "seed": 4,
+     "found": true,
+     "first_example": 3,
+     "time_to_first": 0.019
+    }
+   ],
+   "search_found": 5,
+   "search_median_time_to_first": 0.019,
+   "baseline": [
+    {
+     "variant": "naive",
+     "found": false,
+     "runs": 1,
+     "time_to_first": null,
+     "budget_seconds": 60.0,
+     "median_run_seconds": 23.117
+    },
+    {
+     "variant": "naive+faults",
+     "found": false,
+     "runs": 0,
+     "time_to_first": null,
+     "budget_seconds": 60.0,
+     "median_run_seconds": null
+    }
+   ],
+   "speedup_vs_naive": null,
+   "speedup_vs_naive_faults": null
+  },
+  {
+   "bug": "retry_without_idempotency_key",
+   "sweep": {
+    "found": true,
+    "seeds_to_first": 1,
+    "seconds": 0.002
+   },
+   "search": [
+    {
+     "seed": 0,
+     "found": true,
+     "first_example": 3,
+     "time_to_first": 0.008
+    },
+    {
+     "seed": 1,
+     "found": true,
+     "first_example": 5,
+     "time_to_first": 0.013
+    },
+    {
+     "seed": 2,
+     "found": true,
+     "first_example": 11,
+     "time_to_first": 0.022
+    },
+    {
+     "seed": 3,
+     "found": true,
+     "first_example": 5,
+     "time_to_first": 0.025
+    },
+    {
+     "seed": 4,
+     "found": true,
+     "first_example": 3,
+     "time_to_first": 0.009
+    }
+   ],
+   "search_found": 5,
+   "search_median_time_to_first": 0.013,
+   "baseline": [
+    {
+     "variant": "naive",
+     "found": true,
+     "runs": 1,
+     "time_to_first": 4.444,
+     "failure": "invariant:at_most_once(charge:order-1)",
+     "median_run_seconds": 4.444
+    },
+    {
+     "variant": "naive+faults",
+     "found": true,
+     "runs": 2,
+     "time_to_first": 4.648,
+     "failure": "invariant:at_most_once(charge:order-1)",
+     "median_run_seconds": 2.324
+    }
+   ],
+   "speedup_vs_naive": 341.8,
+   "speedup_vs_naive_faults": 357.5
+  }
+ ],
+ "found_by_search": 10,
+ "found_by_sweep": 10,
+ "found_by_naive": 3,
+ "found_by_naive_faults": 8
+}
