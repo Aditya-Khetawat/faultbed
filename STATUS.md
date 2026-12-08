@@ -26,7 +26,10 @@
 - **The real-world finding:** with taskiq 0.13.0, the plain-asyncio repro prints the bug, and `faultbed replay` of the taskiq-1 artifact reproduces it exactly.
 
 **Open for the human**
-- Submit or discard the three bug drafts (lnbits-1 privately). The README and LOG say no finding is confirmed yet.
+- taskiq-1 was submitted 2026-12-08 as [a comment on taskiq#643](https://github.com/taskiq-python/taskiq/pull/643#issuecomment-7517706779). Waiting on maintainers.
+- procrastinate-1: the issue text is ready in `bug-reports/procrastinate-1-issue.md`, rechecked on 3.12.0 and against `main`.
+- lnbits-1: report privately, through GitHub's private vulnerability reporting.
+- The README and LOG say no finding is confirmed yet.
 - Edit and publish the blog draft if you want it.
 
 **Decisions closed (2026-12-08)**, under the delegation:

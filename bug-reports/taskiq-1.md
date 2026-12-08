@@ -1,6 +1,6 @@
 # Draft: `InMemoryBroker.wait_all()` returns while retries kicked during the wait are still running
 
-**Status: draft, not submitted.** Open PR [taskiq-python/taskiq#643](https://github.com/taskiq-python/taskiq/pull/643) would fix this as a side effect: its `wait_all()` loops until no task is left. Its tests do not cover retries, though. A **short comment on #643** with the reproduction below is probably the better route, rather than a new issue. File an issue at https://github.com/taskiq-python/taskiq/issues only if #643 is closed without merging. Review before posting either.
+**Status: submitted 2026-12-08** as [a comment on taskiq#643](https://github.com/taskiq-python/taskiq/pull/643#issuecomment-7517706779) (text: `taskiq-1-comment.md`). Not yet confirmed by a maintainer. File a separate issue at https://github.com/taskiq-python/taskiq/issues only if #643 is closed without merging.
 
 ## Summary
 

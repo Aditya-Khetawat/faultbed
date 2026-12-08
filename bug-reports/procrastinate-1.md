@@ -1,6 +1,6 @@
 # Draft: one-shot worker exits leaving jobs that share a lock unprocessed when `concurrency > 1`
 
-**Status: draft, not submitted.** Review before filing at https://github.com/procrastinate-org/procrastinate/issues.
+**Status: draft, not submitted.** The issue text to post is `procrastinate-1-issue.md` (checked 2026-12-08: still reproduces on 3.12.0, the latest release; the code is unchanged on `main`; no existing issue covers it).
 
 ## Summary
 
