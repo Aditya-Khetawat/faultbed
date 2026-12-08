@@ -122,13 +122,41 @@
   .rp__tl .cursor { stroke: var(--rp-red); stroke-width: 1.5; }
   @media (max-width: 639px) { .rp { padding: 18px 16px 40px; } .rp__tl { display: none; } .rp__h { font-size: 19px; } .rp__h code { font-size: 17px; } }
 
+  /* the faultbed mark: a decision on a lane, running into the failure cursor of the report */
+  .mark[data-mark="faultbed"] { --mark: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M6.5 12h8%22 stroke=%22%23000%22 stroke-width=%222.4%22/%3E%3Cpath d=%22M6.5 5.5 13 12l-6.5 6.5L0 12z%22/%3E%3Cpath d=%22M19.5 2v6M19.5 16v6%22 stroke=%22%23000%22 stroke-width=%222.6%22 stroke-linecap=%22round%22/%3E%3Ccircle cx=%2219.5%22 cy=%2212%22 r=%223.3%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.6%22/%3E%3C/svg%3E"); }
+  /* the statement, set large and centred in its screen */
+  #statement .mo-wh__text { font-size: clamp(32px, 5.2vw, 80px); line-height: 1.08; max-width: none; }
+  #statement .statement__proof { margin-top: auto; padding-top: var(--s-6); color: var(--muted); }
+  /* the per-bug dot plot: log time axis from 10 ms to 60 s */
+  .bp { margin: var(--s-6) 0 0; }
+  .bp__head { align-items: baseline; margin-bottom: 8px; }
+  .bp__title { margin: 0; font-weight: 500; }
+  .bp__key { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; padding: 0; list-style: none; font-size: 14px; color: var(--muted); }
+  .bp__key li { display: inline-flex; align-items: center; gap: 8px; }
+  .bp__key .bp__dot { position: static; transform: none; }
+  .bp__rows { margin: 0; padding: 0; list-style: none; }
+  .bp__row, .bp__axis { display: grid; grid-template-columns: minmax(0, 320px) 1fr; gap: 24px; align-items: center; }
+  .bp__row { min-height: 24px; }
+  .bp__row:hover { background: color-mix(in srgb, currentColor 5%, transparent); }
+  .bp__name { font: 400 13px/1.3 var(--font-mono); overflow-wrap: anywhere; }
+  .bp__track { position: relative; height: 24px; margin: 0 8px; background: linear-gradient(currentColor, currentColor) 0 50% / 100% 1px no-repeat; color: color-mix(in srgb, var(--ink) 16%, transparent); }
+  .bp__track::before { content: ""; position: absolute; top: 50%; left: var(--a); width: calc(var(--b) - var(--a)); height: 2px; margin-top: -1px; background: color-mix(in srgb, var(--ink) 38%, transparent); }
+  .bp__dot { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px var(--bg); }
+  .bp__track .bp__dot--fb { left: var(--a); } .bp__track .bp__dot--nv, .bp__track .bp__dot--miss { left: var(--b); }
+  .bp__dot--fb { background: #2f7d3b; } .bp__dot--nv { background: #257de0; }
+  .bp__dot--miss { background: var(--bg); border: 2px solid #257de0; }
+  .bp__axis { margin-top: 4px; }
+  .bp__ticks { position: relative; height: 18px; margin: 0 8px; font: 400 12px var(--font-mono); color: var(--muted); }
+  .bp__ticks span { position: absolute; left: var(--x); transform: translateX(-50%); white-space: nowrap; }
+  .bp__ticks span:first-child { transform: none; } .bp__ticks span:last-child { transform: translateX(-100%); }
+  @media (max-width: 767px) { .bp__row, .bp__axis { grid-template-columns: 1fr; gap: 0; } .bp__row { padding-top: 18px; } .bp__axis > span:first-child { display: none; } }
   #faults .panel { --p-h: 300px; }
   .faq__works { --ratio: 62%; margin-top: var(--s-4); }
   @media (min-width: 640px) and (max-width: 1023px) { .faq__works { --ratio: 38%; } }
   @media (max-width: 639px) { .faq__works { --ratio: 124%; } }
   /* the pause disc sits on the pale painted ground: its focus ring in the page's dark ink */
   .hero__window > .loop-pause:focus-visible { outline-color: #0f1f10; }
-  .numbers__stats { margin-top: auto; padding-top: var(--s-8); }
+  .numbers__stats { margin-top: auto; padding-top: var(--s-6); }
   #how .frame { --ratio: 96%; }
   @media (max-width: 639px) { #how .frame { --ratio: 72%; } .numbers__stats { padding-top: var(--s-6); } }
   /* the name in the close, set by hand per breakpoint; a line box that holds its ascenders */
@@ -148,7 +176,7 @@
 <header class="nav">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">Skip to content</a>
-    <a class="nav__logo" href="#top"><span class="mark mark--initial" aria-hidden="true">f</span>faultbed</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="faultbed" aria-hidden="true"></span>faultbed</a>
     <nav class="nav__links" aria-label="Main">
       <div class="nav__item">
         <a class="nav__link" href="#faults">Product <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
@@ -314,10 +342,12 @@
             <h3>Delivers a webhook twice</h3>
             <p>The same event id reaches two workers at once. The quickstart's handler charged payment intent pi_1 twice.</p>
             <div class="panel panel--flush" data-fx="gradient-mesh" data-fx-seed="21" data-fx-params='{"drift":0}'>
-              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:380px;--ax:max(24px, 50% - 190px);--ay:calc(100% - 180px);--ay-sm:calc(100% - 180px)">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:380px;--ax:max(24px, 50% - 190px);--ay:28px;--ay-sm:16px">
                 <div class="ui ui-notify" data-ui="notify">
                   <ul class="ui-notify__list" data-notify-list>
                     <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.8v3.7M8 11v.2"/></svg></span><span class="ui-note__text"><span class="ui-note__title">pi_1 charged 2 times</span><span class="ui-note__body">at_most_one_charge failed at t=0.006s</span></span></li>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><ellipse cx="8" cy="4" rx="5" ry="2"/><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Second insert into charges</span><span class="ui-note__body">Both workers charge pi_1</span></span></li>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><ellipse cx="8" cy="4" rx="5" ry="2"/><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/></svg></span><span class="ui-note__text"><span class="ui-note__title">evt_1 not in processed_events</span><span class="ui-note__body">Both copies pass the check</span></span></li>
                     <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 8h11M9.5 4l4 4-4 4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">evt_1 delivered again</span><span class="ui-note__body">Decision: duplicate = 500/1000</span></span></li>
                     <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 8h11M9.5 4l4 4-4 4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Webhook evt_1 delivered</span><span class="ui-note__body">payment_intent.succeeded to the API</span></span></li>
                   </ul>
@@ -424,6 +454,7 @@
   <section class="section statement" id="statement" data-moment="word-highlight" aria-label="No impossible schedules">
     <div class="wrap">
       <p class="mo-wh__text">faultbed never reorders asyncio's ready queue, so every failure it reports is a run real asyncio could produce. It was checked against asyncio's own loop on <strong>10,000 random programs</strong>.</p>
+      <p class="statement__proof">Each program's timestamped log matched asyncio's line for line. <a class="link" href="https://github.com/Aditya-Khetawat/faultbed/blob/main/tests/runtime/test_differential_fuzz.py">Read the cross-check test</a></p>
     </div>
   </section>
 
@@ -447,7 +478,7 @@
     </div>
   </section>
 
-  <section class="section ground-inverse" id="numbers" aria-labelledby="numbers-h" data-moment="line-carries-colour" data-moment-opts='{"from":"base"}'>
+  <section class="section ground-inverse" id="numbers" aria-labelledby="numbers-h" style="--hm: 2" data-moment="line-carries-colour" data-moment-opts='{"from":"base"}'>
     <div class="wrap">
       <div class="grid">
         <div class="span-5 stack-4">
@@ -461,6 +492,29 @@
           <li><span class="rows__name">Saved failures that replay exactly</span><span class="rows__value">10 of 10</span></li>
           <li><span class="rows__name">Median replay overhead</span><span class="rows__value">5.3%</span></li>
         </ul>
+      </div>
+      <div class="bp" role="figure" aria-labelledby="bp-h">
+        <div class="bp__head grid">
+          <p class="bp__title span-6" id="bp-h">Time to the first failure for each planted bug</p>
+          <ul class="bp__key span-6 start-7">
+            <li><i class="bp__dot bp__dot--fb"></i>faultbed, median of 5</li>
+            <li><i class="bp__dot bp__dot--nv"></i>Naive random search</li>
+            <li><i class="bp__dot bp__dot--miss"></i>Not found in 60 s</li>
+          </ul>
+        </div>
+        <ol class="bp__rows">
+          <li class="bp__row" title="lost_update_counter: faultbed 10 ms, naive search 266 ms"><span class="bp__name">lost_update_counter</span><span class="bp__track" style="--a:0.0%;--b:37.7%"><i class="bp__dot bp__dot--fb"></i><i class="bp__dot bp__dot--nv"></i></span></li>
+          <li class="bp__row" title="oversell_inventory: faultbed 10 ms, naive search 169 ms"><span class="bp__name">oversell_inventory</span><span class="bp__track" style="--a:0.0%;--b:32.5%"><i class="bp__dot bp__dot--fb"></i><i class="bp__dot bp__dot--nv"></i></span></li>
+          <li class="bp__row" title="retry_without_idempotency_key: faultbed 13 ms, naive search 4.4 s"><span class="bp__name">retry_without_idempotency_key</span><span class="bp__track" style="--a:3.0%;--b:70.0%"><i class="bp__dot bp__dot--fb"></i><i class="bp__dot bp__dot--nv"></i></span></li>
+          <li class="bp__row" title="queue_visibility_timeout_double_work: faultbed 19 ms, naive search: not found in 60 s"><span class="bp__name">queue_visibility_timeout_double_work</span><span class="bp__track" style="--a:7.4%;--b:100%"><i class="bp__dot bp__dot--fb"></i><i class="bp__dot bp__dot--miss"></i></span></li>
+          <li class="bp__row" title="out_of_order_subscription: faultbed 33 ms, naive search: not found in 60 s"><span class="bp__name">out_of_order_subscription</span><span class="bp__track" style="--a:13.7%;--b:100%"><i class="bp__dot bp__dot--fb"></i><i class="bp__dot bp__dot--miss"></i></span></li>
+          <li class="bp__row" title="crash_after_external_call: faultbed 77 ms, naive search: not found in 60 s"><span class="bp__name">crash_after_external_call</span><span class="bp__track" style="--a:23.5%;--b:100%"><i class="bp__dot bp__dot--fb"></i><i class="bp__dot bp__dot--miss"></i></span></li>
+          <li class="bp__row" title="agent_tool_reexecuted_on_resume: faultbed 133 ms, naive search: not found in 60 s"><span class="bp__name">agent_tool_reexecuted_on_resume</span><span class="bp__track" style="--a:29.7%;--b:100%"><i class="bp__dot bp__dot--fb"></i><i class="bp__dot bp__dot--miss"></i></span></li>
+          <li class="bp__row" title="double_charge_duplicate_webhook: faultbed 305 ms, naive search: not found in 60 s"><span class="bp__name">double_charge_duplicate_webhook</span><span class="bp__track" style="--a:39.3%;--b:100%"><i class="bp__dot bp__dot--fb"></i><i class="bp__dot bp__dot--miss"></i></span></li>
+          <li class="bp__row" title="lock_leak_on_cancel: faultbed 376 ms, naive search: not found in 60 s"><span class="bp__name">lock_leak_on_cancel</span><span class="bp__track" style="--a:41.7%;--b:100%"><i class="bp__dot bp__dot--fb"></i><i class="bp__dot bp__dot--miss"></i></span></li>
+          <li class="bp__row" title="missing_outbox: faultbed 750 ms, naive search: not found in 60 s"><span class="bp__name">missing_outbox</span><span class="bp__track" style="--a:49.6%;--b:100%"><i class="bp__dot bp__dot--fb"></i><i class="bp__dot bp__dot--miss"></i></span></li>
+        </ol>
+        <div class="bp__axis" aria-hidden="true"><span></span><span class="bp__ticks"><span style="--x:0.0%">10 ms</span><span style="--x:26.5%">100 ms</span><span style="--x:52.9%">1 s</span><span style="--x:79.4%">10 s</span><span style="--x:100.0%">60 s</span></span></div>
       </div>
       <dl class="stats numbers__stats">
         <div><dt>Reruns of one seed with an identical trace</dt><dd class="t-stat">30,000</dd></div>
@@ -537,7 +591,7 @@
     <div class="closing__links">
       <div class="grid">
         <div class="span-4 stack-4">
-          <a class="nav__logo" href="#top"><span class="mark mark--initial" aria-hidden="true">f</span>faultbed</a>
+          <a class="nav__logo" href="#top"><span class="mark" data-mark="faultbed" aria-hidden="true"></span>faultbed</a>
           <p class="footer__lede">Simulation testing for async Python.</p>
         </div>
         <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="#faults">Faults</a></li><li><a href="#report">Failure report</a></li></ul></div>

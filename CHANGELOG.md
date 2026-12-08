@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The project's Homepage URL is now the website, https://aditya-khetawat.github.io/faultbed/. No code changes.
+
 ## 0.1.1 (2026-12-08)
 
 **HTML failure report, redesigned**

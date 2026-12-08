@@ -1,6 +1,12 @@
 # Status
 
-## Current milestone: M6 (benchmarks, docs and release): DONE, v0.1.0 released (2026-12-08); v0.1.1 released (2026-12-08)
+## Project frozen (2026-12-08)
+
+All milestones (M0 to M6) are done, 0.1.1 is the latest release on PyPI, and work is paused here. Nothing is in progress. What is still open is waiting on other people: the three bug reports below ("Open for the human"). When work resumes, start there, then publish the blog draft once a finding is confirmed.
+
+**Website.** https://aditya-khetawat.github.io/faultbed/, one static page in `site/`, deployed by `.github/workflows/pages.yml` on each push to `main` that touches it. Decided under the delegation, recorded in [ADR-0011](docs/adr/0011-project-website.md): no build step, only measured facts, the bug reports shown as filed and unconfirmed. The mark is the report's decision diamond running into its failure cursor. `pyproject.toml`'s Homepage now points at the site; PyPI shows it at the next release. Every number on the page is copied from `docs/benchmarks.md` by hand, so the two have to be updated together.
+
+## M6 (benchmarks, docs and release): DONE, v0.1.0 released (2026-12-08); v0.1.1 released (2026-12-08)
 
 **0.1.1 (on PyPI):** the HTML failure report is redesigned: failure and replay command first, decisions linked to the trace, an event-order timeline with a failure cursor, and the full event table (see `CHANGELOG.md`). Covered by `tests/test_report.py` and checked in a browser on the quickstart and three planted bugs, light and dark, desktop and phone widths. Released from tag `v0.1.1` after CI passed; checked afterwards with `pip install faultbed==0.1.1` into a fresh Python 3.13 environment, where the quickstart fails, replays exactly and writes the new report.
 
