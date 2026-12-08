@@ -4,6 +4,7 @@
 [![Python](https://img.shields.io/pypi/pyversions/faultbed)](https://pypi.org/project/faultbed/)
 [![CI](https://github.com/Aditya-Khetawat/faultbed/actions/workflows/ci.yml/badge.svg)](https://github.com/Aditya-Khetawat/faultbed/actions/workflows/ci.yml)
 [![License](https://img.shields.io/pypi/l/faultbed)](LICENSE)
+[![Website](https://img.shields.io/badge/website-faultbed-c6f19d)](https://aditya-khetawat.github.io/faultbed/)
 
 **Deterministic simulation testing for the timing bugs in async Python services and AI agents.**
 
