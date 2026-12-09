@@ -1,6 +1,6 @@
 """faultbed: deterministic simulation testing for async Python services and AI agents."""
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 from faultbed import faults, invariants, llm
 from faultbed.core.artifact import Failure, ReplayArtifact

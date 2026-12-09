@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 (2026-12-09)
 
 - **ASGI lifespan.** `sim.asgi(...)` runs the app's lifespan startup on each worker incarnation before it serves, as uvicorn does; requests that arrive during startup wait. A graceful crash and the end of a run send shutdown, a kill does not. State the lifespan yields reaches `request.state`. A failed startup is a process error. `lifespan="auto"` (default), `"on"` or `"off"`. Runs of apps that support lifespan now include `asgi.lifespan` trace events, so artifacts saved with 0.1.1 from such apps no longer replay.
 - **The HTML report says what happened**: a numbered list of the faults, deliveries, crashes, restarts, requests and side effects that led to the failure, each linked to its event.

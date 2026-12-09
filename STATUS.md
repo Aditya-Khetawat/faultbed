@@ -1,6 +1,6 @@
 # Status
 
-**faultbed 0.1.1 is on [PyPI](https://pypi.org/project/faultbed/). Alpha: it works and is tested, and the API may still change before 1.0.** Active development is paused as of 2026-12-08; what is open is waiting on other people.
+**faultbed 0.1.2 is on [PyPI](https://pypi.org/project/faultbed/). Alpha: it works and is tested, and the API may still change before 1.0.** Active development is paused as of 2026-12-08; what is open is waiting on other people.
 
 ## What works
 
@@ -23,7 +23,6 @@ The website, https://aditya-khetawat.github.io/faultbed/, is one static page in 
 ## Next
 
 1. Follow up on the reports around 2026-12-22 if there is no reply by then (none on 2026-12-09). Once one is confirmed, update the README and LOG, then publish [the blog draft](drafts/blog-post.md).
-2. Release 0.1.2 with ASGI lifespan support and the report's "What happened" summary (both in `CHANGELOG.md`, unreleased).
 
 Known limits are listed in [limitations.md](docs/limitations.md); ideas outside the design goals in [ideas.md](docs/ideas.md).
 
