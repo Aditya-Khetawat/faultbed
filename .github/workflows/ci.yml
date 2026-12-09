@@ -12,8 +12,8 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --python 3.12
       - run: uv run ruff check .
       - run: uv run ruff format --check .
@@ -27,31 +27,33 @@ jobs:
         python: ["3.12", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --python ${{ matrix.python }}
-      - run: uv run pytest -m "not perf and not slow" --cov --cov-report=term-missing
+      # coverage starts before pytest, so the faultbed plugin's own import is measured too.
+      - run: uv run coverage run -m pytest -m "not perf and not slow"
+      - run: uv run coverage report
 
   slow:
     # 10,000 random programs vs asyncio's own loop; every planted-bug fixed/ version over
     # the full seed budget (the false-positive check).
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --python 3.12
       - run: uv run pytest -m slow -v --durations=10
 
   perf:
-    # Wall-clock budgets (M0: 10 virtual hours < 1 s), measured without coverage overhead.
+    # Wall-clock budgets (10 virtual hours in under 1 s), measured without coverage overhead.
     strategy:
       fail-fast: false
       matrix:
         python: ["3.12", "3.13"]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --python ${{ matrix.python }}
       - run: uv run pytest -m perf -v
 
@@ -59,10 +61,10 @@ jobs:
     # Same program, fresh processes, different hash seeds: the trace hash must not change.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --python 3.12
-      - name: 10,000 identical trace hashes per example (M1 acceptance)
+      - name: 10,000 identical trace hashes per example
         run: |
           uv run faultbed check-determinism examples/toy/toy_program.py:main --runs 10000
           uv run faultbed check-determinism examples/crashy_worker/crashy_worker.py:main --runs 10000 --seed 3

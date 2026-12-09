@@ -1,4 +1,4 @@
-"""In-process ASGI service with N simulated worker processes (brief §5.6, ADR-0005).
+"""In-process ASGI service with N simulated worker processes (ADR-0005).
 
 ``sim.asgi(app, workers=N)`` registers host ``<name>.sim`` with the HTTP router and starts N
 processes ``<name>-0 .. <name>-N-1``. Each request goes to a worker chosen by

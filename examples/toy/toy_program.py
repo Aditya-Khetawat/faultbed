@@ -1,4 +1,4 @@
-"""The M0 toy program: a few workers, a queue, an event, sleeps and gather.
+"""A toy program: a few workers, a queue, an event, sleeps and gather.
 
 python examples/toy/toy_program.py                                # one run, prints the hash
 faultbed check-determinism examples/toy/toy_program.py:main --runs 10000

@@ -92,7 +92,7 @@ def main() -> None:
     speedups = [r["virtual_speedup"] for r in thr["bugs"]]
 
     summary = table(
-        ["Metric", "Target (brief §10)", "Measured", "Met"],
+        ["Metric", "Target", "Measured", "Met"],
         [
             [
                 "Determinism",
@@ -317,7 +317,7 @@ then the shrunk and verified one. A *decision* is a choice that differs from its
 default (the first value: no fault, the smallest latency); the shrinker removes decisions. \
 The number of raw choices stays about the same, and sometimes \
 grows, because a run with fewer faults still makes its timing choices and may run longer \
-(ADR-0006). The target in the brief is about choice count; \
+(ADR-0006). The [design goal](design-goals.md) is stated in choice count; \
 faultbed meets it for decisions, which is what a reader of the artifact has to understand, and \
 not for raw choices.
 

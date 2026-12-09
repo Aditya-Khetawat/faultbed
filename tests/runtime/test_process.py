@@ -1,4 +1,4 @@
-"""Simulated processes: task ownership, kill -9 vs graceful crash, restart (brief §5.5)."""
+"""Simulated processes: task ownership, kill -9 vs graceful crash, restart (ADR-0003)."""
 
 from __future__ import annotations
 

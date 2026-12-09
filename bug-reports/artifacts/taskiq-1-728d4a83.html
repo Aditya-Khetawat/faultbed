@@ -3,43 +3,214 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>faultbed: taskiq-1</title>
 <style>
-:root { color-scheme: light dark; --fg:#1b1f23; --muted:#5f6b76; --line:#d0d7de; --bg:#ffffff; --bad:#c62828; --ok:#2e7d32; }
-@media (prefers-color-scheme: dark) { :root { --fg:#e6edf3; --muted:#9aa7b4; --line:#30363d; --bg:#0d1117; --bad:#ff7b72; --ok:#7ee787; } }
-body { font: 14px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg);
-       max-width: 1100px; margin: 2rem auto; padding: 0 1rem; }
-h1 { font-size: 1.4rem; margin-bottom: .2rem; } h2 { font-size: 1.05rem; margin-top: 2rem; }
-code, pre { font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; }
-.bad { color: var(--bad); } .ok { color: var(--ok); }
-pre.msg { background: rgba(198,40,40,.08); padding: .6rem; white-space: pre-wrap; border-radius: 6px; }
-table { border-collapse: collapse; width: 100%; }
-th, td { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-th { color: var(--muted); font-weight: 500; width: 14rem; }
-#events td:first-child { padding-left: 12px; }
-svg { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
-svg .lane { font-size: 15px; fill: var(--muted); } svg .axis { font-size: 13px; fill: var(--muted); }
-code { overflow-wrap: anywhere; } td { overflow-wrap: anywhere; }
-svg .track { stroke: var(--line); }
-input { font: inherit; padding: 4px 8px; width: 20rem; margin-bottom: .5rem; }
-.legend span { margin-right: 1rem; } .legend i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; }
-</style></head><body data-faultbed="{&quot;events&quot;: 35, &quot;choices&quot;: 15}">
-<h1>faultbed: taskiq-1</h1>
-<p class='bad'><b>exception</b>: <code>AssertionError</code> at virtual t=31.000000s (trace event 32)</p><pre class='msg'>task attempts ran after broker.wait_all() returned (smart=False, max_retries=2): [&#x27;job 2 attempt 2 at t=1.000&#x27;]</pre>
-<p>Replay: <code>faultbed replay bug-reports/artifacts/taskiq-1-728d4a83.json</code></p>
-<h2>Run</h2><table><tr><th>test</th><td>taskiq-1</td></tr><tr><th>virtual time</th><td>31.000000 s</td></tr><tr><th>choices</th><td>15</td></tr><tr><th>trace</th><td>35 events, hash 728d4a83917efb131a1528adfdc7f2d19bc75fce89085058eeec8452afbc3bf9</td></tr><tr><th>python</th><td>3.12.4</td></tr></table>
-<h2>Decisions (4 of 15 choices deviate from the default)</h2>
-<table><tr><th>#</th><th>choice</th><th>value</th></tr><tr><td>1</td><td><code>scenario.max_retries</code></td><td>1 / 3</td></tr><tr><td>3</td><td><code>scenario.timeout</code></td><td>1 / 2</td></tr><tr><td>6</td><td><code>job.work</code></td><td>4 / 9</td></tr><tr><td>7</td><td><code>job.work</code></td><td>4 / 9</td></tr></table>
-<h2>Timeline</h2>
-<p class="legend"><span><i style="background:#c62828"></i>failure</span><span><i style="background:#ef6c00"></i>fault / crash</span><span><i style="background:#2e7d32"></i>side effect</span><span><i style="background:#1565c0"></i>process</span><span><i style="background:#6a1b9a"></i>I/O effect</span><span><i style="background:#78909c"></i>other</span></p>
-<svg viewBox="0 0 1000 66" role="img" aria-label="timeline" xmlns="http://www.w3.org/2000/svg"><text x="14" y="25" class="lane">simulation</text><line x1="190" y1="20" x2="986" y2="20" class="track"/><circle cx="986.0" cy="20" r="6" fill="#c62828"><title>t=31.000000s sim.failure failure=exception, exception=AssertionError</title></circle><circle cx="986.0" cy="20" r="4" fill="#78909c"><title>t=31.000000s sim.end ok=False</title></circle><text x="190" y="56" class="axis">0 s</text><text x="986" y="56" class="axis" text-anchor="end">31.000 s</text></svg>
-<h2>Events (2 shown; task, clock and choice events omitted)</h2>
-<input id="filter" placeholder="filter, e.g. fault or webhook" aria-label="filter events">
-<table id="events"><tr><th>t (s)</th><th>lane</th><th>event</th><th>details</th></tr><tr class='sim' style='border-left:4px solid #c62828'><td>31.000000</td><td>simulation</td><td><code>sim.failure</code></td><td>failure=exception, exception=AssertionError</td></tr><tr class='sim' style='border-left:4px solid #78909c'><td>31.000000</td><td>simulation</td><td><code>sim.end</code></td><td>ok=False</td></tr></table>
+:root { color-scheme: light dark;
+  --paper:#f4f6f5; --sheet:#fbfcfc; --ink:#17302c; --muted:#5b6d69; --rule:#d3dcd9;
+  --grid:#e3e9e7; --red:#c0261b; --amber:#a95b00; --green:#1d7a57; --blue:#2f63a8;
+  --io:#52615e; --grey:#b3bfbb; --hl:#fff1c7; }
+@media (prefers-color-scheme: dark) { :root {
+  --paper:#141c1b; --sheet:#19221f; --ink:#dbe5e2; --muted:#93a5a0; --rule:#2c3a37;
+  --grid:#222d2b; --red:#ff6f61; --amber:#f2a340; --green:#5ccb9b; --blue:#7fb0e0;
+  --io:#aebdb9; --grey:#5d6b67; --hl:#3a3420; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+code, pre, .num, .det, .axis, .replay code { font-family: ui-monospace, "Cascadia Mono",
+  "SF Mono", Menlo, Consolas, monospace; }
+code { font-size: .92em; overflow-wrap: anywhere; }
+a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 2px; }
+a:focus-visible, button:focus-visible, input:focus-visible, .scroll:focus-visible {
+  outline: 2px solid var(--blue); outline-offset: 2px; }
+header, main { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+header { padding-top: 36px; padding-bottom: 28px; }
+.kicker { margin: 0 0 6px; color: var(--muted); font-size: 13px; }
+h1 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 650; letter-spacing: -.01em; }
+.failed h1 { color: var(--red); } .passed h1 { color: var(--green); }
+h1 code { font-size: .9em; color: var(--ink); background: none; }
+.where { margin: 6px 0 0; color: var(--muted); }
+.msg { margin: 18px 0 0; padding: 14px 16px; background: var(--sheet); border: 1px solid var(--rule);
+  border-left: 4px solid var(--red); border-radius: 4px; white-space: pre-wrap; font-size: 13.5px;
+  max-height: 22em; overflow: auto; }
+.replay { margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.replay span { color: var(--muted); font-size: 13px; }
+.replay code { padding: 6px 10px; background: var(--ink); color: var(--paper); border-radius: 4px;
+  font-size: 13px; }
+button { font: inherit; font-size: 13px; padding: 5px 12px; border: 1px solid var(--rule);
+  background: var(--sheet); color: var(--ink); border-radius: 4px; cursor: pointer; }
+button:hover { border-color: var(--muted); }
+section { padding: 24px 0 8px; border-top: 1px solid var(--rule); }
+h2 { margin: 0 0 6px; font-size: 17px; font-weight: 650; }
+h2 .count { color: var(--muted); font-weight: 400; font-size: 14px; margin-left: 6px; }
+.note { margin: 0 0 14px; color: var(--muted); font-size: 14px; max-width: 72ch; }
+.decisions { margin: 0 0 16px; padding-left: 1.6em; }
+.decisions li { margin: 4px 0; padding-left: 4px; }
+.decisions li::marker { color: var(--amber); font-weight: 650; }
+.decisions b { color: var(--amber); }
+.decisions .range, .decisions .at { color: var(--muted); font-size: 13px; margin-left: 8px; }
+.timeline { display: flex; background: var(--sheet); border: 1px solid var(--rule); border-radius: 4px; }
+.lanes { list-style: none; margin: 0; padding: 26px 0 6px; flex: none;
+  max-width: 34%; border-right: 1px solid var(--rule); }
+.lanes li { height: 30px; line-height: 30px; padding: 0 12px;
+  font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+.scroll { overflow-x: auto; flex: 1; }
+svg { display: block; }
+.track { stroke: var(--rule); }
+.grid { stroke: var(--grid); }
+.cursor { stroke: var(--red); stroke-width: 2; }
+.axis { font-size: 11px; fill: var(--muted); }
+.m { cursor: pointer; }
+.m .hit { fill: transparent; }
+.m:hover .hit, .m.hover .hit, .m.hl .hit { fill: var(--hl); }
+.m.after { opacity: .35; }
+.m circle, .m path { stroke: var(--sheet); stroke-width: 1.5; }
+.c-decision { --c: var(--amber); } .c-fault { --c: var(--amber); } .c-failure { --c: var(--red); }
+.c-effect { --c: var(--green); } .c-process { --c: var(--blue); } .c-io { --c: var(--io); }
+.c-other, .c-choice { --c: var(--grey); }
+.m circle, .m path { fill: var(--c); }
+.m.c-fault circle { fill: var(--sheet); stroke: var(--c); stroke-width: 2.5; }
+.m.c-failure circle { stroke: var(--c); stroke-width: 3; fill: var(--sheet); }
+.legend { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap;
+  gap: 4px 18px; font-size: 13px; color: var(--muted); }
+.legend li::before { content: ""; display: inline-block; width: 9px; height: 9px;
+  border-radius: 50%; background: var(--c); margin-right: 6px; vertical-align: 0; }
+.legend .c-decision::before { border-radius: 1px; transform: rotate(45deg); }
+.legend .c-fault::before, .legend .c-failure::before { background: transparent;
+  box-shadow: inset 0 0 0 2px var(--c); }
+.inspect { margin: 12px 0 0; padding: 8px 12px; min-height: 2.4em; font-size: 13px;
+  display: flex; flex-wrap: wrap; gap: 2px 16px; align-items: baseline;
+  background: var(--sheet); border: 1px solid var(--rule); border-radius: 4px; }
+.inspect code { font-weight: 600; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin-bottom: 10px; }
+.controls input[type=search] { font: inherit; font-size: 14px; padding: 6px 10px; width: 22rem;
+  max-width: 100%; border: 1px solid var(--rule); border-radius: 4px; background: var(--sheet);
+  color: var(--ink); }
+.controls label { font-size: 14px; color: var(--muted); }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 720px; font-size: 13px; }
+th { text-align: left; font-weight: 500; color: var(--muted); padding: 4px 10px;
+  border-bottom: 1px solid var(--rule); }
+td { padding: 4px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+tbody tr { box-shadow: inset 3px 0 0 var(--c); }
+tbody tr.c-other, tbody tr.c-choice { box-shadow: none; }
+.num { text-align: right; white-space: nowrap; color: var(--muted); }
+td:nth-child(3), td:nth-child(4) { white-space: nowrap; }
+td code { overflow-wrap: normal; }
+.det span { margin-right: 10px; overflow-wrap: anywhere; }
+.det i { font-style: normal; color: var(--muted); }
+tr.noisy { color: var(--muted); }
+tr.after { opacity: .55; }
+tr.c-failure td { color: var(--red); font-weight: 600; }
+tr.c-decision code, tr.c-fault code { color: var(--amber); font-weight: 600; }
+tr.hl td { background: var(--hl); }
+html.js tr.noisy { display: none; }
+html.js table.all tr.noisy { display: table-row; }
+.run { display: grid; grid-template-columns: max-content 1fr; gap: 4px 24px; margin: 0 0 40px;
+  font-size: 14px; }
+.run dt { color: var(--muted); } .run dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) { header, main { padding: 0 14px; } header { padding-top: 24px; }
+  h1 { font-size: 24px; } .lanes { max-width: 40%; } }
+</style></head>
+<body class="failed" data-faultbed="{&quot;events&quot;: 35, &quot;choices&quot;: 15}">
+<header><p class='kicker'>faultbed: taskiq-1</p><h1>The test raised <code>AssertionError</code></h1><p class='where'>at virtual time 31.000000 s, event <a href="#e31" data-seq="31">#31</a></p><pre class='msg'>task attempts ran after broker.wait_all() returned (smart=False, max_retries=2): [&#x27;job 2 attempt 2 at t=1.000&#x27;]</pre><div class='replay'><span>Replay this exact run</span><code id='replay-cmd'>faultbed replay bug-reports/artifacts/taskiq-1-728d4a83.json</code><button type='button' id='copy' hidden>Copy</button></div></header>
+<main>
+<section><h2>Decisions <span class='count'>4 of 15</span></h2><p class='note'>Choices that differ from the default (0), in the order they were made. The other 11 took their default.</p><ol class='decisions'><li><code>scenario.max_retries</code> = <b>1</b><span class='range'>of 0&#8211;2</span><span class='at'>t=0.000000 s, <a href="#e2" data-seq="2">event #2</a></span></li><li><code>scenario.timeout</code> = <b>1</b><span class='range'>of 0&#8211;1</span><span class='at'>t=0.000000 s, <a href="#e4" data-seq="4">event #4</a></span></li><li><code>job.work</code> = <b>4</b><span class='range'>of 0&#8211;8</span><span class='at'>t=0.000000 s, <a href="#e11" data-seq="11">event #11</a></span></li><li><code>job.work</code> = <b>4</b><span class='range'>of 0&#8211;8</span><span class='at'>t=0.000000 s, <a href="#e12" data-seq="12">event #12</a></span></li></ol></section>
+<section><h2>Timeline</h2><p class='note'>Events in the order they happened, one lane per process or component. Vertical lines mark where virtual time moves on. Events after the failure (the simulation shutting down) are faded.</p><div class='timeline'><ol class="lanes" aria-hidden="true"><li>decisions</li><li>simulation</li></ol><div class='scroll' tabindex='0' aria-label='Timeline, scrolls sideways'><svg width="313" height="92" viewBox="0 0 313 92" role="img" aria-label="Timeline of 6 events in 2 lanes" xmlns="http://www.w3.org/2000/svg"><line x1="0" y1="41" x2="313" y2="41" class="track"/><line x1="0" y1="71" x2="313" y2="71" class="track"/><line x1="16.0" y1="20" x2="16.0" y2="92" class="grid"/><text x="16.0" y="15" class="axis">0 s</text><line x1="240.0" y1="20" x2="240.0" y2="92" class="grid"/><text x="240.0" y="15" class="axis">31 s</text><line x1="240.0" y1="20" x2="240.0" y2="92" class="cursor"/><g class="m c-decision" data-seq="2"><rect x="-12.0" y="26" width="56.0" height="30" class="hit"/><path d="M16.0 34l7 7l-7 7l-7-7z"/><title>#2  t=0.000000 s  choice  choice_kind=scenario.max_retries, n=3, value=1</title></g><g class="m c-decision" data-seq="4"><rect x="44.0" y="26" width="56.0" height="30" class="hit"/><path d="M72.0 34l7 7l-7 7l-7-7z"/><title>#4  t=0.000000 s  choice  choice_kind=scenario.timeout, n=2, value=1</title></g><g class="m c-decision" data-seq="11"><rect x="100.0" y="26" width="56.0" height="30" class="hit"/><path d="M128.0 34l7 7l-7 7l-7-7z"/><title>#11  t=0.000000 s  choice  choice_kind=job.work, n=9, value=4</title></g><g class="m c-decision" data-seq="12"><rect x="156.0" y="26" width="56.0" height="30" class="hit"/><path d="M184.0 34l7 7l-7 7l-7-7z"/><title>#12  t=0.000000 s  choice  choice_kind=job.work, n=9, value=4</title></g><g class="m c-failure" data-seq="31"><rect x="212.0" y="56" width="56.0" height="30" class="hit"/><circle cx="240.0" cy="71" r="7"/><title>#31  t=31.000000 s  sim.failure  failure=exception, exception=AssertionError</title></g><g class="m c-other after" data-seq="34"><rect x="268.0" y="56" width="56.0" height="30" class="hit"/><circle cx="296.0" cy="71" r="4"/><title>#34  t=31.000000 s  sim.end  ok=False</title></g></svg></div></div><ul class='legend'><li class='c-decision'>decision</li><li class='c-failure'>failure</li><li class='c-other'>other</li></ul><p id='inspect' class='inspect' aria-live='polite' hidden>Hover over or tap a point on the timeline to see its event here.</p></section>
+<section><h2>Events <span class='count' id='count'>35</span></h2><div class='controls' hidden><input id='filter' type='search' placeholder='Filter, e.g. fault or api-0' aria-label='Filter events'><label><input type='checkbox' id='all'> Show 29 task, clock and default-choice events</label></div><div class='tablewrap'><table id='events'><thead><tr><th class='num'>#</th><th class='num'>t (s)</th><th>lane</th><th>event</th><th>details</th></tr></thead><tbody><tr id='e0' class='c-choice noisy' data-seq='0'><td class='num'>0</td><td class='num'>0.000000</td><td>decisions</td><td><code>choice</code></td><td class='det'><span><i>choice_kind</i>=sim.seed</span> <span><i>n</i>=4294967296</span> <span><i>value</i>=0</span></td></tr><tr id='e1' class='c-other noisy' data-seq='1'><td class='num'>1</td><td class='num'>0.000000</td><td>app</td><td><code>task.create</code></td><td class='det'><span><i>task</i>=task-1</span> <span><i>parent</i>=None</span> <span><i>process</i>=None</span></td></tr><tr id='e2' class='c-decision' data-seq='2'><td class='num'>2</td><td class='num'>0.000000</td><td>decisions</td><td><code>choice</code></td><td class='det'><span><i>choice_kind</i>=scenario.max_retries</span> <span><i>n</i>=3</span> <span><i>value</i>=1</span></td></tr><tr id='e3' class='c-choice noisy' data-seq='3'><td class='num'>3</td><td class='num'>0.000000</td><td>decisions</td><td><code>choice</code></td><td class='det'><span><i>choice_kind</i>=scenario.smart_retry</span> <span><i>n</i>=2</span> <span><i>value</i>=0</span></td></tr><tr id='e4' class='c-decision' data-seq='4'><td class='num'>4</td><td class='num'>0.000000</td><td>decisions</td><td><code>choice</code></td><td class='det'><span><i>choice_kind</i>=scenario.timeout</span> <span><i>n</i>=2</span> <span><i>value</i>=1</span></td></tr><tr id='e5' class='c-choice noisy' data-seq='5'><td class='num'>5</td><td class='num'>0.000000</td><td>decisions</td><td><code>choice</code></td><td class='det'><span><i>choice_kind</i>=scenario.max_async_tasks</span> <span><i>n</i>=3</span> <span><i>value</i>=0</span></td></tr><tr id='e6' class='c-other noisy' data-seq='6'><td class='num'>6</td><td class='num'>0.000000</td><td>app</td><td><code>task.create</code></td><td class='det'><span><i>task</i>=task-2</span> <span><i>parent</i>=task-1</span> <span><i>process</i>=None</span></td></tr><tr id='e7' class='c-other noisy' data-seq='7'><td class='num'>7</td><td class='num'>0.000000</td><td>app</td><td><code>task.create</code></td><td class='det'><span><i>task</i>=task-3</span> <span><i>parent</i>=task-1</span> <span><i>process</i>=None</span></td></tr><tr id='e8' class='c-other noisy' data-seq='8'><td class='num'>8</td><td class='num'>0.000000</td><td>app</td><td><code>task.create</code></td><td class='det'><span><i>task</i>=task-4</span> <span><i>parent</i>=task-1</span> <span><i>process</i>=None</span></td></tr><tr id='e9' class='c-other noisy' data-seq='9'><td class='num'>9</td><td class='num'>0.000000</td><td>app</td><td><code>task.create</code></td><td class='det'><span><i>task</i>=task-5</span> <span><i>parent</i>=task-1</span> <span><i>process</i>=None</span></td></tr><tr id='e10' class='c-choice noisy' data-seq='10'><td class='num'>10</td><td class='num'>0.000000</td><td>decisions</td><td><code>choice</code></td><td class='det'><span><i>choice_kind</i>=job.work</span> <span><i>n</i>=9</span> <span><i>value</i>=0</span></td></tr><tr id='e11' class='c-decision' data-seq='11'><td class='num'>11</td><td class='num'>0.000000</td><td>decisions</td><td><code>choice</code></td><td class='det'><span><i>choice_kind</i>=job.work</span> <span><i>n</i>=9</span> <span><i>value</i>=4</span></td></tr><tr id='e12' class='c-decision' data-seq='12'><td class='num'>12</td><td class='num'>0.000000</td><td>decisions</td><td><code>choice</code></td><td class='det'><span><i>choice_kind</i>=job.work</span> <span><i>n</i>=9</span> <span><i>value</i>=4</span></td></tr><tr id='e13' class='c-choice noisy' data-seq='13'><td class='num'>13</td><td class='num'>0.000000</td><td>decisions</td><td><code>choice</code></td><td class='det'><span><i>choice_kind</i>=job.work</span> <span><i>n</i>=9</span> <span><i>value</i>=0</span></td></tr><tr id='e14' class='c-choice noisy' data-seq='14'><td class='num'>14</td><td class='num'>0.000000</td><td>decisions</td><td><code>choice</code></td><td class='det'><span><i>choice_kind</i>=job.fails</span> <span><i>n</i>=1000</span> <span><i>value</i>=0</span></td></tr><tr id='e15' class='c-choice noisy' data-seq='15'><td class='num'>15</td><td class='num'>0.000000</td><td>decisions</td><td><code>choice</code></td><td class='det'><span><i>choice_kind</i>=job.fails</span> <span><i>n</i>=1000</span> <span><i>value</i>=0</span></td></tr><tr id='e16' class='c-other noisy' data-seq='16'><td class='num'>16</td><td class='num'>0.000000</td><td>app</td><td><code>task.finish</code></td><td class='det'><span><i>task</i>=task-2</span> <span><i>outcome</i>=done</span></td></tr><tr id='e17' class='c-other noisy' data-seq='17'><td class='num'>17</td><td class='num'>0.000000</td><td>app</td><td><code>task.finish</code></td><td class='det'><span><i>task</i>=task-5</span> <span><i>outcome</i>=done</span></td></tr><tr id='e18' class='c-other noisy' data-seq='18'><td class='num'>18</td><td class='num'>1.000000</td><td>app</td><td><code>clock.advance</code></td><td class='det'></td></tr><tr id='e19' class='c-other noisy' data-seq='19'><td class='num'>19</td><td class='num'>1.000000</td><td>app</td><td><code>task.create</code></td><td class='det'><span><i>task</i>=task-6</span> <span><i>parent</i>=task-3</span> <span><i>process</i>=None</span></td></tr><tr id='e20' class='c-other noisy' data-seq='20'><td class='num'>20</td><td class='num'>1.000000</td><td>app</td><td><code>task.create</code></td><td class='det'><span><i>task</i>=task-7</span> <span><i>parent</i>=task-4</span> <span><i>process</i>=None</span></td></tr><tr id='e21' class='c-other noisy' data-seq='21'><td class='num'>21</td><td class='num'>1.000000</td><td>app</td><td><code>task.finish</code></td><td class='det'><span><i>task</i>=task-3</span> <span><i>outcome</i>=done</span></td></tr><tr id='e22' class='c-other noisy' data-seq='22'><td class='num'>22</td><td class='num'>1.000000</td><td>app</td><td><code>task.finish</code></td><td class='det'><span><i>task</i>=task-4</span> <span><i>outcome</i>=done</span></td></tr><tr id='e23' class='c-choice noisy' data-seq='23'><td class='num'>23</td><td class='num'>1.000000</td><td>decisions</td><td><code>choice</code></td><td class='det'><span><i>choice_kind</i>=job.work</span> <span><i>n</i>=9</span> <span><i>value</i>=0</span></td></tr><tr id='e24' class='c-choice noisy' data-seq='24'><td class='num'>24</td><td class='num'>1.000000</td><td>decisions</td><td><code>choice</code></td><td class='det'><span><i>choice_kind</i>=job.work</span> <span><i>n</i>=9</span> <span><i>value</i>=0</span></td></tr><tr id='e25' class='c-choice noisy' data-seq='25'><td class='num'>25</td><td class='num'>1.000000</td><td>decisions</td><td><code>choice</code></td><td class='det'><span><i>choice_kind</i>=job.fails</span> <span><i>n</i>=1000</span> <span><i>value</i>=0</span></td></tr><tr id='e26' class='c-choice noisy' data-seq='26'><td class='num'>26</td><td class='num'>1.000000</td><td>decisions</td><td><code>choice</code></td><td class='det'><span><i>choice_kind</i>=job.fails</span> <span><i>n</i>=1000</span> <span><i>value</i>=0</span></td></tr><tr id='e27' class='c-other noisy' data-seq='27'><td class='num'>27</td><td class='num'>1.000000</td><td>app</td><td><code>task.finish</code></td><td class='det'><span><i>task</i>=task-6</span> <span><i>outcome</i>=done</span></td></tr><tr id='e28' class='c-other noisy' data-seq='28'><td class='num'>28</td><td class='num'>1.000000</td><td>app</td><td><code>task.finish</code></td><td class='det'><span><i>task</i>=task-7</span> <span><i>outcome</i>=done</span></td></tr><tr id='e29' class='c-other noisy' data-seq='29'><td class='num'>29</td><td class='num'>31.000000</td><td>app</td><td><code>clock.advance</code></td><td class='det'></td></tr><tr id='e30' class='c-other noisy' data-seq='30'><td class='num'>30</td><td class='num'>31.000000</td><td>app</td><td><code>task.finish</code></td><td class='det'><span><i>task</i>=task-1</span> <span><i>outcome</i>=done</span></td></tr><tr id='e31' class='c-failure' data-seq='31'><td class='num'>31</td><td class='num'>31.000000</td><td>simulation</td><td><code>sim.failure</code></td><td class='det'><span><i>failure</i>=exception</span> <span><i>exception</i>=AssertionError</span></td></tr><tr id='e32' class='c-other noisy after' data-seq='32'><td class='num'>32</td><td class='num'>31.000000</td><td>app</td><td><code>task.create</code></td><td class='det'><span><i>task</i>=task-8</span> <span><i>parent</i>=None</span> <span><i>process</i>=None</span></td></tr><tr id='e33' class='c-other noisy after' data-seq='33'><td class='num'>33</td><td class='num'>31.000000</td><td>app</td><td><code>task.finish</code></td><td class='det'><span><i>task</i>=task-8</span> <span><i>outcome</i>=done</span></td></tr><tr id='e34' class='c-other after' data-seq='34'><td class='num'>34</td><td class='num'>31.000000</td><td>simulation</td><td><code>sim.end</code></td><td class='det'><span><i>ok</i>=False</span></td></tr></tbody></table></div></section>
+<section><h2>Run</h2><dl class='run'><dt>test</dt><dd>taskiq-1</dd><dt>virtual time</dt><dd>31.000000 s</dd><dt>choices</dt><dd>15</dd><dt>trace</dt><dd>35 events, hash 728d4a83917efb131a1528adfdc7f2d19bc75fce89085058eeec8452afbc3bf9</dd><dt>python</dt><dd>3.12.4</dd></dl></section>
+</main>
 <script>
-document.getElementById('filter').addEventListener('input', function () {
-  var q = this.value.toLowerCase();
-  document.querySelectorAll('#events tr:not(:first-child)').forEach(function (r) {
-    r.style.display = r.textContent.toLowerCase().indexOf(q) >= 0 ? '' : 'none';
+(function () {
+  document.documentElement.className += ' js';
+  var table = document.getElementById('events');
+  var rows = [].slice.call(table.tBodies[0].rows);
+  var filter = document.getElementById('filter');
+  var all = document.getElementById('all');
+  var count = document.getElementById('count');
+  var inspect = document.getElementById('inspect');
+  document.querySelector('.controls').hidden = false;
+  inspect.hidden = false;
+
+  function apply() {
+    var q = filter.value.toLowerCase(), n = 0;
+    table.classList.toggle('all', all.checked);
+    rows.forEach(function (r) {
+      var match = !q || r.textContent.toLowerCase().indexOf(q) >= 0;
+      r.hidden = !match;
+      if (match && (all.checked || !r.classList.contains('noisy'))) n++;
+    });
+    count.textContent = n + ' of ' + rows.length + ' shown';
+  }
+  filter.addEventListener('input', apply);
+  all.addEventListener('change', apply);
+  apply();
+
+  function mark(seq) { return document.querySelector('.m[data-seq="' + seq + '"]'); }
+  function row(seq) { return document.getElementById('e' + seq); }
+  function clearHl() {
+    [].forEach.call(document.querySelectorAll('.hl'), function (x) { x.classList.remove('hl'); });
+  }
+  function show(seq) {
+    var r = row(seq);
+    if (!r) return;
+    var c = r.cells;
+    inspect.innerHTML = '<a href="#e' + seq + '" data-seq="' + seq + '">#' + seq + '</a>' +
+      '<span>t=' + c[1].textContent + ' s</span><span>' + c[2].innerHTML + '</span>' +
+      c[3].innerHTML + '<span class="det">' + c[4].innerHTML + '</span>';
+  }
+  function select(seq, scrollTo) {
+    var r = row(seq), m = mark(seq);
+    if (!r) return;
+    clearHl();
+    if (r.classList.contains('noisy') && !all.checked) { all.checked = true; }
+    if (r.hidden) { filter.value = ''; }
+    apply();
+    r.classList.add('hl');
+    if (m) {
+      m.classList.add('hl');
+      var box = m.closest('.scroll'), x = m.getBBox().x;
+      box.scrollLeft = Math.max(0, x - box.clientWidth / 2);
+    }
+    show(seq);
+    var target = scrollTo === 'mark' && m ? document.querySelector('.timeline') : r;
+    target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+
+  var svg = document.querySelector('.timeline svg');
+  svg.addEventListener('mouseover', function (e) {
+    var g = e.target.closest('.m');
+    if (g) show(g.getAttribute('data-seq'));
   });
-});
+  svg.addEventListener('click', function (e) {
+    var g = e.target.closest('.m');
+    if (g) select(g.getAttribute('data-seq'), 'row');
+  });
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[data-seq]');
+    if (!a) return;
+    e.preventDefault();
+    var inTimeline = a.closest('.decisions') || a.closest('.where');
+    select(a.getAttribute('data-seq'), inTimeline ? 'mark' : 'row');
+  });
+  table.addEventListener('mouseover', function (e) {
+    var r = e.target.closest('tbody tr');
+    [].forEach.call(document.querySelectorAll('.m.hover'), function (x) {
+      x.classList.remove('hover');
+    });
+    var m = r && mark(r.getAttribute('data-seq'));
+    if (m) m.classList.add('hover');
+  });
+
+  var copy = document.getElementById('copy');
+  var cmd = document.getElementById('replay-cmd');
+  if (copy && cmd && navigator.clipboard) {
+    copy.hidden = false;
+    copy.addEventListener('click', function () {
+      navigator.clipboard.writeText(cmd.textContent).then(function () {
+        copy.textContent = 'Copied';
+        setTimeout(function () { copy.textContent = 'Copy'; }, 1500);
+      });
+    });
+  }
+})();
 </script>
 </body></html>

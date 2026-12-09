@@ -1,0 +1,11 @@
+# Keeps the commit-pinned GitHub Actions current. Python dependencies are locked by uv.lock
+# and updated by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

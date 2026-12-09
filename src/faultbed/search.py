@@ -1,4 +1,4 @@
-"""Search and shrinking through Hypothesis, with shrink-and-verify (brief §5.9, ADR-0006).
+"""Search and shrinking through Hypothesis, with shrink-and-verify (ADR-0006).
 
 ``search(main)`` lets Hypothesis drive every choice of every run. When a run fails,
 Hypothesis shrinks the choice sequence. Each failure *signature* (kind + invariant or
@@ -61,6 +61,8 @@ def _failure_class(sig: Signature) -> type[SimFailed]:
 
 @dataclass
 class SearchResult:
+    """The result of :func:`search`: the first failure found, its shrunk version, and timing."""
+
     test_id: str
     examples: int
     wall_seconds: float

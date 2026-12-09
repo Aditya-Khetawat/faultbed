@@ -1,4 +1,4 @@
-"""LLM and tool cassettes: record HTTP exchanges once, replay them offline (brief §5.7).
+"""LLM and tool cassettes: record HTTP exchanges once, replay them offline.
 
 Record outside a simulation, against a real or local API::
 

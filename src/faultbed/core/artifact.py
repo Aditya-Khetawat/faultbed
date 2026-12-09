@@ -1,4 +1,4 @@
-"""Replay artifacts: everything needed to re-run one simulation exactly (brief §5.2).
+"""Replay artifacts: everything needed to re-run one simulation exactly.
 
 The artifact stores the **recorded choice sequence**, not just a seed, so replay stays exact
 even if random-number details change. It also stores the faultbed and Python versions, the
@@ -54,6 +54,9 @@ class Failure:
 
 @dataclass
 class ReplayArtifact:
+    """Everything needed to re-run one simulation exactly: the test, its choices and config,
+    and the trace hash the replay must match. Saved as JSON by ``save``/``load``."""
+
     test_id: str
     choices: list[Choice]
     trace_hash: str

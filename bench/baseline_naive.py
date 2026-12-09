@@ -1,4 +1,4 @@
-"""The naive baseline (brief §8, ADR-0010): the same scenario as an ordinary stress test.
+"""The naive baseline (ADR-0010): the same scenario as an ordinary stress test.
 
 Each run waits in real time and draws every choice from an unseeded random source, and runs
 are repeated until one fails or the wall-clock budget is spent. Nothing is searched, shrunk

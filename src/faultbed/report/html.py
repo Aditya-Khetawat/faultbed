@@ -1,4 +1,4 @@
-"""Self-contained HTML failure report (brief §5.9, ADR-0006): standard library only.
+"""Self-contained HTML failure report (ADR-0006): standard library only.
 
 One file with inline CSS and JavaScript and no external resources, so it opens offline and
 works as a CI artifact. It leads with what failed and how to replay it, then lists the

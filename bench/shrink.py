@@ -1,4 +1,4 @@
-"""Shrink measurements for the planted bugs (M3 acceptance; brief §8 metrics).
+"""Shrink measurements for the planted bugs (targets: docs/design-goals.md).
 
 For every planted bug: a derandomized Hypothesis search, the first failing example as found
 and the shrunk, verified example, measured as decisions (choices that deviate from the

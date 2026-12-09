@@ -1,4 +1,4 @@
-"""At-least-once message queue with visibility timeout and ack (brief §5.6, ADR-0005).
+"""At-least-once message queue with visibility timeout and ack (ADR-0005).
 
 ``receive()`` hands out the oldest visible message and hides it for the visibility timeout.
 ``ack(receipt)`` deletes it; an un-acked message becomes visible again (redelivery). Faults:

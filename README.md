@@ -104,6 +104,8 @@ faultbed lint src/                                           # flags time.sleep,
 pytest --faultbed-examples 1000 --faultbed-derandomize       # bigger, reproducible search (CI)
 ```
 
+Exit codes: `run` and `check-determinism` return 1 when the run fails or is not deterministic, and `lint` when it has findings. `replay` and `report` return 0 when the saved failure **reproduced exactly** (the failure itself is expected) and 2 when the run diverged from the artifact.
+
 ## What makes faultbed different
 
 Deterministic simulation for plain asyncio is no longer new: several Python libraries appeared in 2026 (see the comparison below). faultbed aims at the layer above them.
@@ -152,7 +154,7 @@ The full survey, with sources and caveats, is in [docs/prior-art.md](docs/prior-
 
 | Tool | Unmodified async Python | Webhook/queue fault models | LLM/tool record and replay | Hypothesis shrinking | Maintainer-confirmed bugs |
 |---|---|---|---|---|---|
-| **faultbed** | Yes | Yes | Yes | Yes | None yet (3 drafts; see above) |
+| **faultbed** | Yes | Yes | Yes | Yes | None yet (3 reported; see above) |
 | [SimLoop (Usman-Siddiqi)](https://github.com/Usman-Siddiqi/SimLoop) | Yes | Network and simulated servers only | No | Own shrinker | 45 library bugs it calls confirmed; by its own account none reported upstream yet |
 | [seedwright](https://github.com/VideoGameOutlaw/seedwright) | Yes | Network, disk, power loss | No | Own 1-minimal shrinker | Planted bugs only |
 | [simloop (dhruvl)](https://github.com/dhruvl/simloop), [detloop](https://github.com/raunaksahahere/detloop), [seedloop](https://github.com/klimavojtech2002/seedloop), simloom, Detangle | Yes (seedloop: logic only) | Network | No | No / own | Not claimed |
@@ -170,7 +172,7 @@ The full survey, with sources and caveats, is in [docs/prior-art.md](docs/prior-
 - The database is SQLite with SQLite semantics (SimDB, or your own aiosqlite/SQLAlchemy code). faultbed does not claim Postgres isolation behaviour, and drivers that open sockets (asyncpg) are refused.
 - The webhook fault model is generic. It does not faithfully model any specific vendor.
 
-Full list: [docs/limitations.md](docs/limitations.md). Concepts: [docs/concepts.md](docs/concepts.md). Recipes: [docs/cookbook.md](docs/cookbook.md). Design decisions: [docs/adr](docs/adr).
+Full list: [docs/limitations.md](docs/limitations.md). Concepts: [docs/concepts.md](docs/concepts.md). Recipes: [docs/cookbook.md](docs/cookbook.md). Design decisions: [docs/adr](docs/adr). API reference: [aditya-khetawat.github.io/faultbed/api](https://aditya-khetawat.github.io/faultbed/api/faultbed.html).
 
 ## License
 

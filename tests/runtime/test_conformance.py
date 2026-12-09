@@ -1,4 +1,4 @@
-"""asyncio conformance (brief §6): each scenario runs on SimEventLoop and on asyncio's own
+"""asyncio conformance (ADR-0001): each scenario runs on SimEventLoop and on asyncio's own
 loop with a virtual clock (``ReferenceLoop``); the timestamped event logs must be identical.
 Each test also asserts the asyncio semantics it is about, so a bug shared by both loops
 cannot pass silently.

@@ -1,4 +1,4 @@
-"""Simulated processes with crash and restart (brief §5.5).
+"""Simulated processes with crash and restart.
 
 ``sim.process(name, factory)`` runs ``factory()`` as the root task of a process. Every task
 the process spawns is owned by its current :class:`Incarnation` (tracked through a context
@@ -33,6 +33,12 @@ DEFAULT_RESTART_DELAY = LatencyDist.uniform(0.1, 5.0, steps=50)
 
 
 class Process:
+    """A simulated OS process: owns the tasks it starts, can crash and restart (ADR-0003).
+
+    Created with ``sim.process(...)``. A kill crash runs no cleanup; a graceful one cancels
+    the tasks so cleanup runs. In-memory state is lost either way.
+    """
+
     def __init__(
         self,
         *,

@@ -2,7 +2,7 @@
 
 Cassettes give fidelity on the recorded path. Once faults change an agent's path, its
 requests stop matching the recording. A ScriptedModel answers *any* request from a plain
-function, so agent workflows can be explored with no API calls (brief §5.7)::
+function, so agent workflows can be explored with no API calls::
 
     def policy(req: ModelRequest) -> Reply:
         if not req.called("lookup_order"):
@@ -38,6 +38,8 @@ DEFAULT_LATENCY = LatencyDist.uniform(0.2, 3.0, steps=29)
 
 @dataclass
 class ToolCall:
+    """A tool call the model asked for in one conversation turn."""
+
     id: str
     name: str
     arguments: dict[str, Any]
@@ -56,6 +58,8 @@ class Message:
 
 @dataclass
 class ModelRequest:
+    """One model call as a ``ScriptedModel`` policy sees it, for either API."""
+
     api: Api
     model: str
     messages: list[Message]
@@ -102,6 +106,8 @@ class ModelRequest:
 
 @dataclass
 class Reply:
+    """What a ``ScriptedModel`` policy answers: text, tool calls, or both."""
+
     text: str = ""
     tool_calls: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
 

@@ -1,4 +1,4 @@
-"""The refund agent example (M4 acceptance): offline replay with an identical trace hash,
+"""The refund agent example: offline replay with an identical trace hash,
 and exploration with a ScriptedModel under crash faults. No API key, no network."""
 
 from __future__ import annotations

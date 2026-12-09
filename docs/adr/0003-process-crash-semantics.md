@@ -5,7 +5,7 @@
 
 ## Context
 
-The brief (§5.5) asks for simulated processes that own the tasks they spawn and can crash in two ways. A "kill -9" crash must run no cleanup. A graceful crash must run cleanup. Either way, the process restarts after a delay chosen by the `ChoiceSource`, and in-memory state is lost while durable state survives.
+faultbed needs simulated processes ([design goals](../design-goals.md#processes)) that own the tasks they spawn and can crash in two ways. A "kill -9" crash must run no cleanup. A graceful crash must run cleanup. Either way, the process restarts after a delay chosen by the `ChoiceSource`, and in-memory state is lost while durable state survives.
 
 asyncio has no notion of process, and cancelling a task always runs its `finally` blocks. A coroutine that is garbage-collected while suspended is closed, which *also* runs its `finally` blocks, at whatever moment the collector chooses.
 
@@ -15,7 +15,7 @@ asyncio has no notion of process, and cancelling a task always runs its `finally
 - **kill:** the incarnation is marked `killed`. From then on, `SimEventLoop` checks each ready handle's context (`Handle.get_context()`, a public API) and drops handles that belong to a killed incarnation. Nothing the process scheduled ever runs again, including task steps, timers and wake-ups. Its pending tasks are kept alive in a "zombie" list until the end of the run, so that garbage collection cannot run their cleanup mid-run. After the run they are closed quietly. The check is enabled only once a kill has happened, so runs without kills pay nothing for it.
 - **graceful:** every task of the incarnation is cancelled, oldest first, so cleanup runs.
 - **restart:** `factory()` is called again in a new context (a new incarnation with a new pid) after `choices.latency("process.<name>.restart_delay", ...)`.
-- **crash points inside the process:** `crash_current_process()` crashes the caller's own process and then awaits a future that never resolves. With kill, execution stops exactly at that point. With graceful, the caller receives `CancelledError` there. The M2 I/O layer will use this for `crash_before_effect` and `crash_after_effect_before_response`.
+- **crash points inside the process:** `crash_current_process()` crashes the caller's own process and then awaits a future that never resolves. With kill, execution stops exactly at that point. With graceful, the caller receives `CancelledError` there. The I/O layer (ADR-0005) uses this for `crash_before_effect` and `crash_after_effect_before_response`.
 - A process whose root task returns normally is no longer running and cannot be crashed.
 
 ## Alternatives considered
@@ -26,6 +26,6 @@ asyncio has no notion of process, and cancelling a task always runs its `finally
 
 ## Consequences
 
-- Objects shared in memory between processes are a modelling error: a process can only safely share durable simulated state (DB, KV, queue). M2's infrastructure enforces this by construction.
-- Futures that belong to another process and wait on a killed process's work stay pending. The simulated I/O layer (M2) must fail such operations explicitly, for example as a connection reset or a response lost.
+- Objects shared in memory between processes are a modelling error: a process can only safely share durable simulated state (DB, KV, queue). The simulated infrastructure enforces this by construction.
+- Futures that belong to another process and wait on a killed process's work stay pending. The simulated I/O layer (ADR-0005) must fail such operations explicitly, for example as a connection reset or a response lost.
 - Zombie coroutines' `finally` blocks run after the run, against discarded state. They are not part of the trace.

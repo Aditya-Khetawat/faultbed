@@ -1,4 +1,4 @@
-"""M0 spike tests for SimEventLoop: virtual time, FIFO order, determinism, speed."""
+"""Core tests for SimEventLoop: virtual time, FIFO order, determinism, speed."""
 
 from __future__ import annotations
 
@@ -205,7 +205,7 @@ def test_contextvars_propagate_into_tasks() -> None:
     assert result == "parent"
 
 
-# --- determinism (M0 acceptance) ----------------------------------------------------------
+# --- determinism --------------------------------------------------------------------------
 
 
 def test_toy_program_hash_identical_over_1000_runs() -> None:
@@ -252,7 +252,7 @@ def test_task_names_are_deterministic_per_loop() -> None:
     assert first == second == ["task-2", "task-3", "task-4"]  # task-1 is main
 
 
-# --- speed (M0 acceptance) ----------------------------------------------------------------
+# --- speed --------------------------------------------------------------------------------
 
 
 # Wall-clock budget: meaningless under coverage or tracing, so CI runs it in its own job.

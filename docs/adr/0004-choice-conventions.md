@@ -5,7 +5,7 @@
 
 ## Context
 
-Every nondeterministic decision goes through `ChoiceSource.choose(kind, n)` (brief §5.2). Three choices are available: `SeededChoices`, `HypothesisChoices` and `ReplayChoices`. Hypothesis shrinks integers towards 0 and sequences towards shorter. The patched `random` and `os.urandom` also need a seed that replays exactly.
+Every nondeterministic decision goes through `ChoiceSource.choose(kind, n)` ([design goals](../design-goals.md#replay)). Three choices are available: `SeededChoices`, `HypothesisChoices` and `ReplayChoices`. Hypothesis shrinks integers towards 0 and sequences towards shorter. The patched `random` and `os.urandom` also need a seed that replays exactly.
 
 ## Decision
 
@@ -17,5 +17,5 @@ Every nondeterministic decision goes through `ChoiceSource.choose(kind, n)` (bri
 
 ## Consequences
 
-- Fault models in M2 must put the benign outcome at index 0 (for example `deliver_to_worker` index 0 = the first worker, `duplicate` index 0 = no duplicate).
+- Fault models (ADR-0005) must put the benign outcome at index 0 (for example `deliver_to_worker` index 0 = the first worker, `duplicate` index 0 = no duplicate).
 - Choice kinds should be stable, descriptive strings that include the component name (for example `process.worker.restart_delay`). Divergence messages and the HTML report rely on them.

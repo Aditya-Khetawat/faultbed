@@ -1,11 +1,11 @@
 # ADR-0010: how the benchmarks are measured, and what the naive baseline is
 
-- **Status:** Accepted (a decision taken under the delegation of 2026-12-05: it makes the comparison stricter for faultbed, not looser)
+- **Status:** Accepted
 - **Date:** 2026-12-08
 
 ## Context
 
-The brief (§8, §10) asks for time-to-bug on the ten planted bugs against a naive baseline: "the real asyncio loop, N concurrent requests, real `asyncio.sleep` jitter, repeated runs, with the same wall-clock budget".
+The [design goals](../design-goals.md#measurable-targets) ask for time-to-bug on the ten planted bugs against a naive baseline: "the real asyncio loop, N concurrent requests, real `asyncio.sleep` jitter, repeated runs, with the same wall-clock budget".
 
 The planted services are written against faultbed's simulated infrastructure: SimDB, SimKV, simulated HTTP, queues, webhooks and processes. Running them on asyncio's own loop would mean a second implementation of that infrastructure, one for real time. That is a different program, and the comparison would then measure the reimplementation as much as faultbed.
 
@@ -33,7 +33,7 @@ The planted services are written against faultbed's simulated infrastructure: Si
 
 ## Alternatives
 
-- **Reimplement the infrastructure on asyncio's loop.** This would follow the brief's wording, but the comparison would then turn on the quality of a second implementation, and its fault injection would be another thing to trust.
+- **Reimplement the infrastructure on asyncio's loop.** This would follow the original wording, but the comparison would then turn on the quality of a second implementation, and its fault injection would be another thing to trust.
 - **Compress time in the baseline** (shorter timeouts and delays). A stress test can do this, but only by changing the service's constants, which can hide or create bugs. The JSON records each baseline run's median length, so the effect of compressing time can be estimated from it.
 
 ## Consequences

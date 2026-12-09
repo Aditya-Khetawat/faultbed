@@ -5,7 +5,7 @@
 
 ## Context
 
-M4 makes agent workflows testable offline (brief §5.7): record and replay model calls, explore agent paths that were never recorded, and track tool side effects. Probing the current SDKs showed:
+This makes agent workflows testable offline ([design goals](../design-goals.md#llm)): record and replay model calls, explore agent paths that were never recorded, and track tool side effects. Probing the current SDKs showed:
 
 - `openai` 3.65 and `anthropic` 2.17 accept `http_client=`, but by default they build their own clients on **`httpx2`**, Pydantic's fork of httpx with the same API, not on `httpx`. faultbed's router (ADR-0005) patched only `httpx`, so an unmodified SDK call reached the real-network guard (a `getaddrinfo` in httpcore2). It failed loudly, as intended, but was unusable.
 - Once routed, both SDKs run unmodified and deterministically inside a simulation: retries, platform headers and pydantic parsing included.
@@ -31,5 +31,5 @@ M4 makes agent workflows testable offline (brief §5.7): record and replay model
 ## Consequences
 
 - An HTTP library outside the httpx family (aiohttp, requests) is not routed. Inside a simulation it hits the socket guard and fails loudly. The Anthropic SDK's optional aiohttp backend falls in this group.
-- A cassette pins the recorded path. Exploring with faults needs `ScriptedModel` (directly, or as the `replay` fallback). The brief's trade-off: cassettes give fidelity, scripted models give exploration.
+- A cassette pins the recorded path. Exploring with faults needs `ScriptedModel` (directly, or as the `replay` fallback). The trade-off: cassettes give fidelity, scripted models give exploration.
 - Model output is only as realistic as the policy. faultbed tests the agent's *handling* of model behaviour (tool calls, retries, crashes, resumption), not model quality.

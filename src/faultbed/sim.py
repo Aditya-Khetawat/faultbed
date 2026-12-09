@@ -1,7 +1,7 @@
 """The simulation facade: one deterministic run of an async program.
 
-M1: virtual time, choices, determinism patches, processes, trace, replay, determinism
-checks. M2: the ``io`` primitive with fault injection (ADR-0005), side effects, invariants,
+Virtual time, choices, determinism patches, processes, the trace, replay and determinism
+checks; the ``io`` primitive with fault injection (ADR-0005), side effects, invariants,
 quiescence, and simulated infrastructure (KV, queue, DB, HTTP router, ASGI, webhooks).
 """
 
@@ -65,6 +65,8 @@ class ResponseLost(ConnectionError):
 
 @dataclass(frozen=True)
 class SimConfig:
+    """Settings for one simulation run. Saved in replay artifacts."""
+
     #: Wall-clock time at virtual time 0 (Unix seconds). Default 2025-01-01T00:00:00Z.
     epoch: float = DEFAULT_EPOCH
     #: Make sockets, threads, subprocesses and ``time.sleep`` raise inside the simulation.
@@ -89,6 +91,8 @@ class SimConfig:
 
 @dataclass
 class SimResult[T]:
+    """The outcome of one run: the return value or the failure, the trace and the choices."""
+
     value: T | None
     failure: Failure | None
     error: BaseException | None
@@ -758,6 +762,8 @@ def replay[T](
 
 @dataclass
 class DeterminismReport:
+    """The result of :func:`check_determinism`. ``ok`` when every run had the same trace."""
+
     runs: int
     hashes: Counter[str]
     replay_matches: bool
@@ -794,6 +800,8 @@ def check_determinism(
 
 @dataclass
 class SweepResult:
+    """The result of :func:`sweep`: how many seeds ran and the first that failed, if any."""
+
     runs: int
     first_failure: SimResult[Any] | None
     failing_seed: int | None
@@ -807,7 +815,7 @@ class SweepResult:
 def sweep(
     main: Main[Any], *, seeds: int | range = 200, config: SimConfig | None = None
 ) -> SweepResult:
-    """Plain seed sweep (brief §5.9): run seeds in order and stop at the first failure."""
+    """Plain seed sweep: run seeds in order and stop at the first failure."""
     seed_range = range(seeds) if isinstance(seeds, int) else seeds
     start = time.perf_counter()
     runs = 0

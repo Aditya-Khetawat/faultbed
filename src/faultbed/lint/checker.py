@@ -1,4 +1,4 @@
-"""``faultbed lint``: an AST checker for sources of nondeterminism (brief §5.11).
+"""``faultbed lint``: an AST checker for sources of nondeterminism.
 
 Each finding has a code, a ``file:line:col`` and an explanation of why it matters under
 deterministic simulation and what to do instead. ``--json`` gives machine-readable output.

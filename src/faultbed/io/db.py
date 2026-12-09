@@ -1,4 +1,4 @@
-"""SimDB: SQLite with one simulated I/O operation per statement (brief §5.6, ADR-0005).
+"""SimDB: SQLite with one simulated I/O operation per statement (ADR-0005).
 
 The database is a temporary SQLite file in WAL mode, so concurrency follows real SQLite:
 readers see the last committed snapshot and writers serialise. ``SQLITE_BUSY`` is retried

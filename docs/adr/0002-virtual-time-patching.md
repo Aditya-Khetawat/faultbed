@@ -5,12 +5,12 @@
 
 ## Context
 
-While a simulation runs, all time sources must follow the virtual clock (brief ยง5.3): `time.time`, `time.monotonic`, `time.perf_counter`, `datetime.datetime.now/utcnow`, `datetime.date.today` and `asyncio.sleep`. Two facts make this harder than replacing module attributes:
+While a simulation runs, all time sources must follow the virtual clock ([design goals](../design-goals.md#time)): `time.time`, `time.monotonic`, `time.perf_counter`, `datetime.datetime.now/utcnow`, `datetime.date.today` and `asyncio.sleep`. Two facts make this harder than replacing module attributes:
 
 1. Application code often binds these names at import time (`from time import time`, `from datetime import datetime`). Replacing `time.time` in the module does not affect a reference captured earlier.
 2. `datetime.datetime` is a C type. Its `now()` cannot be replaced with `setattr`.
 
-[time-machine](https://github.com/adamchainz/time-machine) (allowed as a dependency by the brief) patches the underlying C functions. Captured references and `datetime.now()` are therefore covered. We evaluated version 3.6.0:
+[time-machine](https://github.com/adamchainz/time-machine) (one of the three runtime dependencies) patches the underlying C functions. Captured references and `datetime.now()` are therefore covered. We evaluated version 3.6.0:
 
 - It mocks `time.time`, `time.time_ns`, `time.gmtime`, `time.localtime`, `time.strftime`, `time.clock_gettime(CLOCK_REALTIME)`, `datetime.datetime.now/utcnow/today` and `datetime.date.today`. It also makes `uuid.uuid1` use the mocked time.
 - It **does not** mock `time.monotonic` or `time.perf_counter`, on purpose.
@@ -31,7 +31,7 @@ While a simulation runs, all time sources must follow the virtual clock (brief ย
 
 ## Consequences
 
-- A reference to `time.monotonic` or `time.perf_counter` captured *before* the simulation starts (`from time import monotonic`) keeps real time. `faultbed lint` (M3) flags these imports, and `docs/limitations.md` documents the limitation.
+- A reference to `time.monotonic` or `time.perf_counter` captured *before* the simulation starts (`from time import monotonic`) keeps real time. `faultbed lint` flags these imports, and `docs/limitations.md` documents the limitation.
 - Test frameworks that use `time.perf_counter` during a run (for example Hypothesis's deadline and draw timing) would see virtual time. `HypothesisChoices` therefore suspends the monotonic patch while it draws, and faultbed's search turns off Hypothesis deadlines.
 - On Windows, naive local times (`datetime.now()` without `tz`, `time.localtime()`) use the machine's timezone. Replays on machines in different timezones can then differ for code that formats local times. This is documented as a limitation; prefer timezone-aware UTC.
 - time-machine refuses to start while freezegun is active. A clear error is raised.

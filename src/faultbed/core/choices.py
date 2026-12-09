@@ -1,4 +1,4 @@
-"""Choices: the unit of replay (brief §5.2).
+"""Choices: the unit of replay.
 
 Every nondeterministic decision in a simulation is an integer ``0 <= v < n`` drawn from a
 :class:`ChoiceSource` under a ``kind`` label. By convention **index 0 is always the benign
@@ -85,6 +85,12 @@ class LatencyDist:
 
 @runtime_checkable
 class ChoiceSource(Protocol):
+    """Where every nondeterministic decision comes from (ADR-0004).
+
+    ``sim.choices`` is one. Index 0 of a choice is its benign default, which is what
+    shrinking moves towards.
+    """
+
     def choose(self, kind: str, n: int) -> int: ...
 
     def latency(self, kind: str, dist: LatencyDist) -> float: ...

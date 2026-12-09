@@ -1,4 +1,4 @@
-"""Planted-bug suite (brief §8): every buggy version is found by a seed sweep within the
+"""Planted-bug suite: every buggy version is found by a seed sweep within the
 default budget, and every fixed version passes the full budget (the false-positive check).
 """
 

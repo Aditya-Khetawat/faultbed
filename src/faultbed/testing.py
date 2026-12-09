@@ -70,6 +70,26 @@ def sim_test(
     derandomize: bool | None = None,
     save: bool = True,
 ) -> Any:
+    """Turn ``async def test_x(sim, ...)`` into a pytest test that searches for a failure.
+
+    The test body gets a fresh :class:`Sim` and runs in virtual time. Further parameters are
+    ordinary pytest fixtures. By default Hypothesis drives the choices for ``examples`` runs;
+    a failure is shrunk to its smallest version, verified by replay, and saved under
+    ``.faultbed/failures/`` as a replay artifact and an HTML report (unless ``save`` is false).
+
+    Args:
+        examples: Hypothesis examples to try (``--faultbed-examples`` overrides it).
+        seeds: Run seeds ``0..seeds-1`` in order instead of a Hypothesis search. Faster to
+            start, but the failure is not shrunk.
+        faults: Fault rates for the simulated infrastructure, for example
+            ``faults.webhooks()``. Shorthand for ``config=SimConfig(faults=...)``.
+        config: Full simulation settings.
+        derandomize: Make the search itself reproducible (``--faultbed-derandomize``).
+        save: Write the artifact and report when a failure is found.
+
+    Use it bare (``@sim_test``) or with arguments (``@sim_test(examples=500)``).
+    """
+
     def decorate(fn: Callable[..., Awaitable[Any]]) -> Callable[..., None]:
         if not inspect.iscoroutinefunction(fn):
             raise TypeError(f"@sim_test needs an async def test, got {fn!r}")

@@ -1,4 +1,4 @@
-"""Simulated infrastructure (M2): the io primitive, KV, queue, DB, HTTP, ASGI, webhooks,
+"""Simulated infrastructure: the io primitive, KV, queue, DB, HTTP, ASGI, webhooks,
 invariants and quiescence."""
 
 from __future__ import annotations

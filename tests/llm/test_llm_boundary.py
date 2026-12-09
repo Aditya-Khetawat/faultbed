@@ -1,4 +1,4 @@
-"""The LLM and tool boundary (M4): ScriptedModel with the real SDKs, cassettes, @tool."""
+"""The LLM and tool boundary: ScriptedModel with the real SDKs, cassettes, @tool."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Invariant helpers (brief §5.8).
+"""Invariant helpers.
 
 A :class:`Check` is a zero-argument function that raises ``AssertionError`` when violated.
 ``"always"`` checks run after every loop step that changed durable state or recorded a
@@ -22,6 +22,12 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class Check:
+    """A named invariant: ``fn`` raises ``AssertionError`` when it does not hold.
+
+    ``when="always"`` checks it after every step that changes state; ``"quiescence"`` only
+    when the system is quiet (an "eventually" property).
+    """
+
     name: str
     fn: Callable[[], None]
     when: Literal["always", "quiescence"] = "always"

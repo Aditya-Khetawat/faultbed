@@ -12,7 +12,7 @@ Measured with faultbed 0.1.0 on Python 3.12.4, Windows-11-10.0.26300-SP0 (Intel6
 
 ## Against the targets
 
-| Metric | Target (brief §10) | Measured | Met |
+| Metric | Target | Measured | Met |
 |---|---|---|---|
 | Determinism | 100% identical trace hashes across 10,000 reruns | 30,000 reruns over 12 programs: all identical | yes |
 | Planted bugs found within the default budget | 10 / 10 | 10 / 10 by every one of 5 searches (200 examples each); 10 / 10 by a 200-seed sweep | yes |
@@ -50,7 +50,7 @@ What this shows, including where faultbed's advantage is small:
 
 ## Shrinking
 
-`bench/shrink.py`: a derandomized search for each bug; the first failing example as found, then the shrunk and verified one. A *decision* is a choice that differs from its benign default (the first value: no fault, the smallest latency); the shrinker removes decisions. The number of raw choices stays about the same, and sometimes grows, because a run with fewer faults still makes its timing choices and may run longer (ADR-0006). The target in the brief is about choice count; faultbed meets it for decisions, which is what a reader of the artifact has to understand, and not for raw choices.
+`bench/shrink.py`: a derandomized search for each bug; the first failing example as found, then the shrunk and verified one. A *decision* is a choice that differs from its benign default (the first value: no fault, the smallest latency); the shrinker removes decisions. The number of raw choices stays about the same, and sometimes grows, because a run with fewer faults still makes its timing choices and may run longer (ADR-0006). The [design goal](design-goals.md) is stated in choice count; faultbed meets it for decisions, which is what a reader of the artifact has to understand, and not for raw choices.
 
 | Planted bug | Decisions: first → shrunk | Choices: first → shrunk | Shrunk to |
 |---|---|---|---|

@@ -1,4 +1,4 @@
-"""Hypothesis search over the planted bugs: found, shrunk, verified and replayable (M3)."""
+"""Hypothesis search over the planted bugs: found, shrunk, verified and replayable."""
 
 from __future__ import annotations
 

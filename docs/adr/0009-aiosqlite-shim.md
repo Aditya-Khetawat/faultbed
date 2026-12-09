@@ -1,11 +1,11 @@
 # ADR-0009: aiosqlite runs as simulated I/O on the loop thread
 
-- **Status:** Accepted (a decision taken under the delegation of 2026-12-05: it widens what can be tested and adds no runtime dependency)
+- **Status:** Accepted
 - **Date:** 2026-12-08
 
 ## Context
 
-The M5 stretch target, lnbits, keeps its data in SQLite through SQLAlchemy's `sqlite+aiosqlite` dialect, like many FastAPI services. aiosqlite gives each connection a worker thread and sends every `sqlite3` call to it, so inside a simulation the thread guard refused it. `limitations.md` listed this ("drivers are not shimmed yet").
+One hunting target, lnbits, keeps its data in SQLite through SQLAlchemy's `sqlite+aiosqlite` dialect, like many FastAPI services. aiosqlite gives each connection a worker thread and sends every `sqlite3` call to it, so inside a simulation the thread guard refused it. `limitations.md` listed this ("drivers are not shimmed yet").
 
 ## Decision
 

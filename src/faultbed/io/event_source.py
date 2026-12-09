@@ -1,4 +1,4 @@
-"""Webhook-style event source with at-least-once delivery (brief §5.6, ADR-0005).
+"""Webhook-style event source with at-least-once delivery (ADR-0005).
 
 ``await source.emit(type, obj)`` records the object as the provider's current state and
 schedules delivery of ``{"id", "type", "created", "data": {"object": obj}}`` as a POST to

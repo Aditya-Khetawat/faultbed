@@ -1,4 +1,4 @@
-"""``@faultbed.tool``: record agent tool calls and their side effects (brief §5.7).
+"""``@faultbed.tool``: record agent tool calls and their side effects.
 
     @faultbed.tool(effect="refund:{order_id}")
     async def send_refund(order_id: str, amount: int) -> str: ...
@@ -24,6 +24,8 @@ F = TypeVar("F", bound=Callable[..., Any])
 
 @dataclass
 class ToolCallRecord:
+    """One call to a ``@tool`` function during a simulation (``sim.tool_calls``)."""
+
     name: str
     arguments: dict[str, Any]
     started: float
@@ -45,6 +47,16 @@ def _jsonable(value: Any) -> Any:
 def tool[F: Callable[..., Any]](
     fn: F | None = None, *, name: str | None = None, effect: str | Callable[..., str] | None = None
 ) -> Any:
+    """Record calls to an agent tool, and their side effect, in the simulation's trace.
+
+    Works on sync and async functions and changes nothing outside a simulation. Each call is
+    appended to ``sim.tool_calls``. When the call returns, ``effect`` names the side effect
+    it had, so invariants such as ``at_most_once`` can check it: a format string over the
+    call's arguments (``effect="refund:{order_id}"``) or a function of them.
+
+    Use it bare (``@tool``) or with arguments (``@tool(effect="refund:{order_id}")``).
+    """
+
     def decorate(fn: F) -> F:
         tool_name = name or fn.__name__
         signature = inspect.signature(fn)

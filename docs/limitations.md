@@ -37,6 +37,10 @@ Real Postgres, Redis or multiple OS processes are out of scope for v0.1.
 - **Garbage collection** is paused during a run (collection timing would otherwise vary with allocation history). Long simulations that create reference cycles use more memory.
 - **CPU time is free.** Code takes no virtual time between `await`s, so a slow computation is never interleaved with other tasks, just as with a real single-threaded loop, and CPU slowness is not modelled.
 
+## Performance
+
+- **Many tasks waking at different instants.** After every loop step the loop checks each live task for completion, so a run costs roughly steps × live tasks. Typical tests (tens of tasks) and many tasks waking together stay linear: 4,000 tasks with 80,000 sleeps over 13 distinct wake times take 0.9 s. When every task wakes at its own instant it grows quadratically: 1,000 tasks with 20,000 sleeps take 3.3 s, 2,000 take 14 s (measured 2026-12-09, Windows, Python 3.12). A fix has to keep `task.finish` events in the same trace order; see [ideas.md](ideas.md).
+
 ## Processes and crashes
 
 - A process killed with kill -9 semantics never runs again. Its pending `finally` blocks run quietly *after* the simulation, against discarded state (ADR-0003).

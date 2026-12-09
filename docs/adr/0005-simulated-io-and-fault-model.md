@@ -1,11 +1,11 @@
-# ADR-0005: Simulated I/O, fault model and infrastructure (M2)
+# ADR-0005: Simulated I/O, fault model and infrastructure
 
-- **Status:** Accepted. The deviation from the brief was approved on 2026-12-05 under the human's standing delegation: deviations that do not hurt the core or the scope may be decided independently.
+- **Status:** Accepted
 - **Date:** 2026-12-05
 
 ## Context
 
-M2 adds simulated infrastructure (brief §5.6): ASGI workers, outbound HTTP, webhooks, a queue, a KV store and a SQL database, all with seeded faults and invariants. These components need one I/O model, so that ADR-0001 holds (nondeterminism only at I/O and timers) and so that crash points (§5.5) mean the same thing everywhere.
+faultbed needs simulated infrastructure ([design goals](../design-goals.md#infrastructure)): ASGI workers, outbound HTTP, webhooks, a queue, a KV store and a SQL database, all with seeded faults and invariants. These components need one I/O model, so that ADR-0001 holds (nondeterminism only at I/O and timers) and so that crash points (ADR-0003) mean the same thing everywhere.
 
 ## Decision
 
@@ -30,9 +30,9 @@ Durable stores belong to the `Sim`, not to processes, so they survive crashes. P
 - in-flight HTTP requests served by a dead worker fail on the client side with a connection error (after the response-leg latency);
 - KV/queue leases simply expire.
 
-### Database: SQLite on a temporary file in WAL mode (deviation from the brief)
+### Database: SQLite on a temporary file in WAL mode (a change from the original plan)
 
-The brief asks for in-memory SQLite. Measured on SQLite 3.45:
+The original plan was in-memory SQLite. Measured on SQLite 3.45:
 
 - With the in-memory `memdb` VFS, a *read* fails with "database is locked" while any other connection has an open write transaction. Real SQLite deployments (WAL mode) never do this, so it would report false positives.
 - A temporary file in WAL mode (`synchronous=OFF`, deleted after the run) gives genuine SQLite semantics: readers see the last committed snapshot, and writers serialise with `SQLITE_BUSY`.
@@ -42,7 +42,7 @@ Each statement is one `Sim.io` call: an await point with latency. That is what e
 
 ### HTTP
 
-During a run, `httpx.AsyncHTTPTransport.handle_async_request` is patched to route through the simulation's `HttpRouter`. Every `httpx.AsyncClient` is covered, including clients created before the run and those built inside SDKs. Routes map a host to a simulated ASGI app (`sim.asgi(app, workers=N)`), an async handler, or (M4) a cassette. An unmatched request raises. Client timeouts in `request.extensions["timeout"]` are enforced in virtual time, raising `httpx.ReadTimeout` while the server keeps working: the classic "timeout, but the original also completed".
+During a run, `httpx.AsyncHTTPTransport.handle_async_request` is patched to route through the simulation's `HttpRouter`. Every `httpx.AsyncClient` is covered, including clients created before the run and those built inside SDKs. Routes map a host to a simulated ASGI app (`sim.asgi(app, workers=N)`), an async handler, or a cassette (ADR-0007). An unmatched request raises. Client timeouts in `request.extensions["timeout"]` are enforced in virtual time, raising `httpx.ReadTimeout` while the server keeps working: the classic "timeout, but the original also completed".
 
 `sim.asgi(app, workers=N)` creates N processes. Each request goes to a worker chosen by `choose("asgi.<name>.worker", N)` and runs as a task in that worker's context, so a worker crash kills it. Passing an app *instance* means all workers share Python memory (documented). A zero-argument factory gives each incarnation a fresh app.
 

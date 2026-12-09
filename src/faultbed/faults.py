@@ -34,6 +34,8 @@ class IOFaults:
 
 @dataclass(frozen=True)
 class DbFaults(IOFaults):
+    """Faults for the simulated SQL database: the shared I/O faults, plus lock contention."""
+
     #: Virtual seconds to retry SQLITE_BUSY before raising (models sqlite busy_timeout).
     busy_timeout: float = 5.0
     busy_retry: LatencyDist = LatencyDist.uniform(0.001, 0.020, steps=20)  # noqa: RUF009 - immutable
@@ -41,12 +43,16 @@ class DbFaults(IOFaults):
 
 @dataclass(frozen=True)
 class HttpFaults(IOFaults):
+    """Faults for HTTP calls routed to simulated services."""
+
     #: The server answers 503 without running the handler.
     error_5xx: float = 0.0
 
 
 @dataclass(frozen=True)
 class QueueFaults(IOFaults):
+    """Faults for the simulated message queue (at-least-once delivery)."""
+
     #: A received message is delivered a second time (as a separate receive).
     duplicate: float = 0.0
     #: A newly sent message is put ahead of older visible messages.
@@ -55,6 +61,8 @@ class QueueFaults(IOFaults):
 
 @dataclass(frozen=True)
 class WebhookFaults:
+    """Faults for webhook deliveries from a simulated provider (at-least-once, retried)."""
+
     #: The event is delivered a second time, independently (the copies may overlap).
     duplicate: float = 0.0
     #: The delivery is held back by an extra delay, so later events may overtake it.
@@ -71,6 +79,12 @@ class WebhookFaults:
 
 @dataclass(frozen=True)
 class Faults:
+    """Fault settings for every kind of simulated infrastructure.
+
+    All rates default to 0 (no faults). The presets ``faults.webhooks()``, ``faults.crashes()``
+    and ``faults.none()`` cover the common cases.
+    """
+
     db: DbFaults = field(default_factory=DbFaults)
     kv: IOFaults = field(default_factory=IOFaults)
     queue: QueueFaults = field(default_factory=QueueFaults)

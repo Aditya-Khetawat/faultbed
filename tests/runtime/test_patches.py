@@ -1,4 +1,4 @@
-"""Determinism patches and forbidden-API guards (brief §5.3, §5.4, ADR-0002)."""
+"""Determinism patches and forbidden-API guards (ADR-0002)."""
 
 from __future__ import annotations
 

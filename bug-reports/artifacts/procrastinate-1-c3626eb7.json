@@ -1,6 +1,6 @@
 {
  "format_version": 1,
- "faultbed_version": "0.0.1.dev0",
+ "faultbed_version": "0.1.1",
  "python_version": "3.12.4",
  "test_id": "procrastinate-1",
  "config": {

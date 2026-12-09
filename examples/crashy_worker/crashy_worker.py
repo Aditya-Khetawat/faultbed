@@ -1,4 +1,4 @@
-"""M1 runtime example: a job worker process that crashes and restarts.
+"""Runtime example: a job worker process that crashes and restarts.
 
 A durable job list survives crashes; the worker's in-memory state does not. Latencies,
 crash times and restart delays are all choices. The worker also uses wall-clock time,

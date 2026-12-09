@@ -1,4 +1,4 @@
-# Draft blog post (for the human to edit and publish)
+# Draft blog post (unpublished)
 
 *Status: draft (2026-12-08). Numbers are from `docs/benchmarks.md` and `bug-reports/LOG.md` as of that date; check them again before publishing. Nothing here has been posted anywhere.*
 
@@ -57,9 +57,9 @@ A failing run might make hundreds of choices. Most are irrelevant: a 13 ms laten
 
 ## What it did not do (yet)
 
-- **No maintainer has confirmed a finding yet.** At the time of writing, the drafts have not been submitted. The goal was three confirmed bugs, and the count is zero until someone other than me agrees.
+- **No maintainer has confirmed a finding yet.** All three reports have been submitted; none is confirmed yet. The goal was three confirmed bugs, and the count is zero until someone other than me agrees.
 - **Three of seven projects: nothing.** The agent frameworks held up under every invariant I could think of. That is a real result, not a failure to report.
-- **Shrinking misses the letter of its target.** The brief asked for a 90% reduction in *choice count*. faultbed reduces *decisions* (choices that differ from their default) by 96.6%, but the raw number of choices barely changes, and sometimes grows, because a run with fewer faults still draws its timings. I think decisions are the right measure, since they are what a reader has to understand, but it is not what was asked.
+- **Shrinking misses the letter of its target.** The design goal was a 90% reduction in *choice count*. faultbed reduces *decisions* (choices that differ from their default) by 96.6%, but the raw number of choices barely changes, and sometimes grows, because a run with fewer faults still draws its timings. I think decisions are the right measure, since they are what a reader has to understand, but it is not the goal as written.
 - **For plain races, a stress test does fine.** Two planted bugs fail on the very first, default schedule. faultbed still wins there, on speed and on the replayable artifact, but not on reach.
 - **The baseline is not asyncio's own loop.** The planted services are built on faultbed's simulated infrastructure, so the baseline runs them on faultbed's loop, held to the wall clock. That is the fairest comparison I could build, and it is documented, but it is a deviation.
 - **My own fix sketches were wrong at first.** The first fix I proposed for procrastinate still failed 17 of 3,000 patched runs. Running the campaign again with the fix applied caught it. Treat a fix as unverified until the simulation has searched it too.

@@ -1,4 +1,4 @@
-"""faultbed benchmarks (brief §10): writes bench/results/<section>.json.
+"""faultbed benchmarks (targets: docs/design-goals.md): writes bench/results/<section>.json.
 
     uv run python bench/run_bench.py                    # every section
     uv run python bench/run_bench.py detection --budget 60
@@ -183,7 +183,7 @@ def throughput(seeds: int, searches: int) -> None:
 
 
 def ten_virtual_hours() -> dict[str, float]:
-    """The M0 measurement: 10 virtual hours of heartbeats (43,000 sleeps)."""
+    """10 virtual hours of heartbeats (43,000 sleeps)."""
     hours = 10 * 3600
 
     async def heartbeat(period: float) -> int:

@@ -1,4 +1,4 @@
-# Hunting harnesses (M5)
+# Hunting harnesses
 
 One folder per target repository. A harness runs the library's real code inside a faultbed simulation (only the model or the external broker is faked), states the library's guarantees as invariants, and searches for schedules that break them. Each finding is then reproduced with plain asyncio, outside faultbed, before it counts. See `bug-reports/LOG.md` for outcomes.
 
