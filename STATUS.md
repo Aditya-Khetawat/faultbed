@@ -22,9 +22,8 @@ The website, https://aditya-khetawat.github.io/faultbed/, is one static page in 
 
 ## Next
 
-1. Follow up on the reports. Once one is confirmed, update the README and LOG, then publish [the blog draft](drafts/blog-post.md).
-2. Run ASGI lifespan events (startup and shutdown), so FastAPI apps that set up resources in `lifespan=` work unchanged ([limitations.md](docs/limitations.md)).
-3. Add a plain-language summary of what happened to the HTML report, built from the shrunk decisions and the trace.
+1. Follow up on the reports around 2026-12-22 if there is no reply by then (none on 2026-12-09). Once one is confirmed, update the README and LOG, then publish [the blog draft](drafts/blog-post.md).
+2. Release 0.1.2 with ASGI lifespan support and the report's "What happened" summary (both in `CHANGELOG.md`, unreleased).
 
 Known limits are listed in [limitations.md](docs/limitations.md); ideas outside the design goals in [ideas.md](docs/ideas.md).
 

@@ -1,7 +1,8 @@
 """Self-contained HTML failure report (ADR-0006): standard library only.
 
 One file with inline CSS and JavaScript and no external resources, so it opens offline and
-works as a CI artifact. It leads with what failed and how to replay it, then lists the
+works as a CI artifact. It leads with what failed and how to replay it, then tells what
+happened in a few numbered sentences (fixed templates per event kind, no guessing), lists the
 decisions (choices that differ from the default), draws a swimlane timeline in event order
 (one lane per process or component, decisions on their own lane, a cursor at the failure) and
 ends with the full event table. The page reads without JavaScript; the script adds filtering,
@@ -96,6 +97,115 @@ def _headline(failure: Failure) -> str:
         return f"A simulated process raised {code}"
     kind = failure.kind.replace("_", " ")
     return f"{html.escape(kind[:1].upper() + kind[1:])} failure"
+
+
+def _ordinal(n: int) -> str:
+    return {1: "once", 2: "twice"}.get(n, f"{n} times")
+
+
+def _sentence(e: dict[str, Any]) -> str | None:
+    """One plain sentence for an event that matters to the story, or None to leave it out."""
+    k = e["kind"]
+    g = e.get
+    if k == "webhook.emit":
+        return f"{g('source')} sent event {g('event')} ({g('type')})"
+    if k == "webhook.attempt":
+        if g("duplicate"):
+            return f"{g('source')} delivered {g('event')} again, as a duplicate"
+        if (g("attempt") or 1) > 1:
+            return f"{g('source')} retried {g('event')} (attempt {g('attempt')})"
+        return f"{g('source')} delivered {g('event')}"
+    if k == "fault.webhook_duplicate":
+        return f"Fault: {g('source')} will deliver {g('event')} twice"
+    if k == "fault.webhook_drop":
+        return f"Fault: {g('source')}'s first delivery of {g('event')} was lost; it will retry"
+    if k == "fault.webhook_reorder":
+        return f"Fault: {g('source')} held {g('event')} back {g('delay'):g} s, so later events can overtake it"
+    if k == "asgi.request":
+        return f"{g('service')}-{g('worker')} received {g('method')} {g('path')}"
+    if k == "asgi.server_error":
+        return f"{g('service')} answered {g('status')}"
+    if k == "asgi.lifespan" and g("outcome") == "failed":
+        return f"{g('service')}-{g('worker')}'s lifespan {g('phase')} failed"
+    if k == "http.request":
+        who = g("process") or "the test"
+        return f"{who} called {g('method')} {g('host')}{g('path')}: {g('status')}"
+    if k == "http.client_timeout":
+        return f"A call to {g('host')} timed out after {g('timeout'):g} s; the server kept working"
+    if k == "http.handler_error":
+        return f"{g('host')}'s handler raised {g('exception')}"
+    if k == "fault.crash_before_effect":
+        return f"Fault: the caller crashed before {g('op')} took effect"
+    if k == "fault.crash_after_effect":
+        return f"Fault: {g('op')} took effect, then the caller crashed before seeing the response"
+    if k == "fault.response_lost":
+        return f"Fault: {g('op')} took effect, but its response was lost"
+    if k == "fault.http_5xx":
+        return f"Fault: {g('host')} answered 503 without running the handler"
+    if k == "fault.queue_duplicate":
+        return f"Fault: queue {g('queue')} delivered message {g('message')} a second time"
+    if k == "fault.queue_reorder":
+        return f"Fault: queue {g('queue')} put message {g('message')} ahead of older ones"
+    if k == "process.crash":
+        how = "killed, no cleanup ran" if g("mode") == "kill" else "graceful, cleanup ran"
+        return f"{g('process')} crashed ({how})"
+    if k == "process.start" and (g("incarnation") or 1) > 1:
+        return f"{g('process')} restarted"
+    if k == "process.error":
+        return f"{g('process')} raised {g('exception')}"
+    if k == "db.rollback_on_crash":
+        return f"The database rolled back {g('connection')}'s open transaction"
+    if k == "effect":
+        count = g("count") or 1
+        again = "" if count == 1 else f" again ({count} in total)"
+        return f"Side effect {g('key')} happened{again}"
+    if k == "tool.call":
+        return f"The agent called tool {g('tool')}"
+    if k == "tool.error":
+        return f"Tool {g('tool')} failed with {g('error')}"
+    if k == "cassette.miss":
+        return f"No recorded response for {g('url')}"
+    if k == "loop.exception":
+        return f"A task failed with an unhandled {g('exception')}"
+    if k == "sim.failure":
+        if g("invariant"):
+            return f"Invariant {g('invariant')} failed"
+        if g("failure") == "process_error":
+            return f"A simulated process raised {g('exception')}"
+        return f"The test raised {g('exception')}"
+    return None
+
+
+#: The story is cut to its start and end when it is longer than this.
+_STORY_MAX = 14
+
+
+def _story(events: list[dict[str, Any]], failure_seq: int | None) -> list[tuple[str, int, float]]:
+    """(sentence, seq, t) for what led to the failure; repeated neighbours are merged."""
+    lines: list[tuple[str, int, float, int]] = []
+    # Requests to an ASGI service are told by its asgi.request events already.
+    served = {f"{e.get('service')}.sim" for e in events if e["kind"] == "asgi.request"}
+    for e in events:
+        if failure_seq is not None and e["seq"] > failure_seq:
+            break
+        if e["kind"] == "http.request" and e.get("host") in served:
+            continue
+        text = _sentence(e)
+        if text is None:
+            continue
+        if lines and lines[-1][0] == text:
+            lines[-1] = (*lines[-1][:3], lines[-1][3] + 1)
+            continue
+        lines.append((text, e["seq"], e["t"], 1))
+    out = [(t if n == 1 else f"{t} ({_ordinal(n)})", seq, at) for t, seq, at, n in lines]
+    if len(out) > _STORY_MAX:
+        head, tail = out[:4], out[-(_STORY_MAX - 5) :]
+        out = [
+            *head,
+            (f"{len(out) - len(head) - len(tail)} more steps (see the timeline)", -1, -1.0),
+            *tail,
+        ]
+    return out
 
 
 def _timeline(events: list[dict[str, Any]], failure_seq: int | None) -> tuple[str, str]:
@@ -236,6 +346,24 @@ def render(
             "injected fault or reordering.</p>"
         )
 
+    story_html = ""
+    if failure is not None:
+        items = []
+        for text, seq, t in _story(events, failure_seq):
+            if seq < 0:
+                items.append(f"<li class='gap'>{html.escape(text)}</li>")
+                continue
+            items.append(
+                f"<li>{html.escape(text)} <span class='at'>t={t:g} s, "
+                f'<a href="#e{seq}" data-seq="{seq}">#{seq}</a></span></li>'
+            )
+        if items:
+            story_html = (
+                "<section><h2>What happened</h2>"
+                "<p class='note'>The steps that matter, from the trace, up to the failure.</p>"
+                f"<ol class='story'>{''.join(items)}</ol></section>\n"
+            )
+
     shown = [e for e in events if not _noisy(e)]
     lanes_html, svg = _timeline(shown, failure_seq)
 
@@ -275,6 +403,7 @@ def render(
         f'<body class="{status}" data-faultbed="{data}">\n'
         f"<header><p class='kicker'>{html.escape(title)}</p>{headline}{message}{replay}</header>\n"
         "<main>\n"
+        f"{story_html}"
         f"<section><h2>Decisions <span class='count'>{len(decisions)} of {len(choices)}"
         f"</span></h2>{decision_html}</section>\n"
         "<section><h2>Timeline</h2>"
@@ -355,6 +484,12 @@ h2 .count { color: var(--muted); font-weight: 400; font-size: 14px; margin-left:
 .decisions li { margin: 4px 0; padding-left: 4px; }
 .decisions li::marker { color: var(--amber); font-weight: 650; }
 .decisions b { color: var(--amber); }
+.story { margin: 0 0 16px; padding-left: 1.6em; }
+.story li { margin: 4px 0; padding-left: 4px; }
+.story li::marker { color: var(--muted); }
+.story li:last-child { font-weight: 650; }
+.story .gap { color: var(--muted); list-style: none; font-style: italic; }
+.story .at { color: var(--muted); font-size: 13px; margin-left: 8px; font-weight: 400; }
 .decisions .range, .decisions .at { color: var(--muted); font-size: 13px; margin-left: 8px; }
 .timeline { display: flex; background: var(--sheet); border: 1px solid var(--rule); border-radius: 4px; }
 .lanes { list-style: none; margin: 0; padding: __AXIS__px 0 6px; flex: none;

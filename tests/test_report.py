@@ -112,11 +112,13 @@ def test_exception_headline() -> None:
 def test_untrusted_text_is_escaped() -> None:
     trace = Trace()
     trace.record("io.effect", t=0.0, op="<script>alert(1)</script>", process="<b>p</b>")
+    trace.record("asgi.request", t=0.0, service="a", worker=0, method="GET", path="<script>e()")
     trace.record("sim.failure", t=0.0, failure="exception", exception="X")
     failure = Failure(kind="exception", message="</pre><script>x()</script>", exception_type="X")
     page = _render(trace=trace, choices=[], failure=failure, title="<t>")
     assert "<script>alert" not in page
     assert "<script>x()" not in page
+    assert "<script>e()" not in page  # the What happened line is escaped too
     assert "<b>p</b>" not in page
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in page
     assert page.count("<script>") == 1  # only the report's own script
@@ -130,3 +132,51 @@ def test_long_trace_scrolls_instead_of_squeezing() -> None:
     width = int(re.search(r'<svg width="(\d+)"', page).group(1))  # type: ignore[union-attr]
     assert width >= 3000 * 8  # at least 8 px per event
     assert page.count("<tr id='e") == 3000
+
+
+def test_what_happened_tells_the_steps_up_to_the_failure() -> None:
+    trace = Trace()
+    trace.record("webhook.emit", t=0.0, source="stripe", event="evt_1", type="paid")
+    trace.record("fault.webhook_duplicate", t=0.0, source="stripe", event="evt_1")
+    for _ in range(2):
+        trace.record("asgi.request", t=0.001, service="api", worker=0, method="POST", path="/h")
+    trace.record("http.request", t=0.002, host="api.sim", method="POST", path="/h", status=200)
+    trace.record("effect", t=0.003, key="charge:pi_1", count=1)
+    trace.record("process.crash", t=0.003, process="api-0", incarnation=1, mode="kill")
+    trace.record("process.start", t=0.1, process="api-0", incarnation=2, pid=101)
+    trace.record("effect", t=0.2, key="charge:pi_1", count=2)
+    trace.record("sim.failure", t=0.2, failure="invariant", invariant="one_charge")
+    trace.record("process.crash", t=0.2, process="api-1", incarnation=1, mode="kill")
+    page = _render(trace=trace, choices=[])
+    story = page.split("<ol class='story'>")[1].split("</ol>")[0]
+    steps = re.findall(r"<li>(.*?) <span", story)
+    assert steps == [
+        "stripe sent event evt_1 (paid)",
+        "Fault: stripe will deliver evt_1 twice",
+        "api-0 received POST /h (twice)",  # merged; the api.sim http.request is not repeated
+        "Side effect charge:pi_1 happened",
+        "api-0 crashed (killed, no cleanup ran)",
+        "api-0 restarted",
+        "Side effect charge:pi_1 happened again (2 in total)",
+        "Invariant one_charge failed",  # nothing after the failure
+    ]
+    assert 'href="#e9" data-seq="9">#9</a>' in story
+
+
+def test_long_story_keeps_its_start_and_end() -> None:
+    trace = Trace()
+    for i in range(30):
+        trace.record("webhook.emit", t=float(i), source="s", event=f"evt_{i}", type="x")
+    trace.record("sim.failure", t=30.0, failure="invariant", invariant="inv")
+    page = _render(trace=trace, choices=[])
+    story = page.split("<ol class='story'>")[1].split("</ol>")[0]
+    assert "evt_0 " in story
+    assert "evt_3 " in story
+    assert "evt_4 " not in story
+    assert "evt_29 " in story
+    assert "Invariant inv failed" in story
+    assert "more steps (see the timeline)" in story
+
+
+def test_no_story_for_a_passed_run() -> None:
+    assert "What happened" not in _render(failure=None)

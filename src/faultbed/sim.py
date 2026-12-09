@@ -36,7 +36,7 @@ from faultbed.runtime.patches import DEFAULT_EPOCH, DeterminismPatches
 from faultbed.runtime.process import DEFAULT_RESTART_DELAY, Process, crash_current_process
 
 if TYPE_CHECKING:
-    from faultbed.io.asgi import AsgiService
+    from faultbed.io.asgi import AsgiService, LifespanMode
     from faultbed.io.db import SimDB
     from faultbed.io.event_source import EventSource
     from faultbed.io.http_router import HttpRouter
@@ -236,13 +236,27 @@ class Sim:
         )
         return q
 
-    def asgi(self, app: Any, *, workers: int = 1, name: str = "api") -> AsgiService:
+    def asgi(
+        self,
+        app: Any,
+        *,
+        workers: int = 1,
+        name: str = "api",
+        lifespan: LifespanMode = "auto",
+    ) -> AsgiService:
+        """Serve an ASGI app (or a zero-argument factory) on ``workers`` simulated processes.
+
+        Clients reach it at ``http://<name>.sim``. ``lifespan`` works as in uvicorn: "auto"
+        runs the app's startup and shutdown if it supports them, "on" requires it, "off"
+        skips them.
+        """
         from faultbed.io.asgi import AsgiService
 
         if f"asgi:{name}" in self._components:
             raise ValueError(f"an ASGI service named {name!r} already exists")
         svc: AsgiService = self._component(
-            f"asgi:{name}", lambda: AsgiService(self, app, workers=workers, name=name)
+            f"asgi:{name}",
+            lambda: AsgiService(self, app, workers=workers, name=name, lifespan=lifespan),
         )
         return svc
 
