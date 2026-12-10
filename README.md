@@ -123,7 +123,7 @@ Every repository tried is logged in [bug-reports/LOG.md](bug-reports/LOG.md). **
 | Project | Result |
 |---|---|
 | openai-agents-python, langgraph, pydantic-ai | nothing found (3,000-seed sweeps plus Hypothesis searches each) |
-| procrastinate | submitted ([#1701](https://github.com/procrastinate-org/procrastinate/issues/1701)), reproduced on PostgreSQL by another user: a one-shot worker with `concurrency > 1` leaves jobs that share a lock in `todo` |
+| procrastinate | submitted ([#1701](https://github.com/procrastinate-org/procrastinate/issues/1701)), reproduced on PostgreSQL by another user, fix in [#1703](https://github.com/procrastinate-org/procrastinate/pull/1703): a one-shot worker with `concurrency > 1` leaves jobs that share a lock in `todo` |
 | taskiq | submitted ([comment on PR #643](https://github.com/taskiq-python/taskiq/pull/643#issuecomment-7517706779)): `InMemoryBroker.wait_all()` returns while retries are still running |
 | faststream | rediscovered a known bug, already fixed on `main`; nothing new on `main` |
 | lnbits | one finding, reported privately on 2026-12-08 as the project's security policy asks; details after disclosure |
