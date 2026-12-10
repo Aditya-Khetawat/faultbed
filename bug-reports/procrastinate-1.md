@@ -2,6 +2,8 @@
 
 **Status: submitted 2026-12-08** as [procrastinate#1701](https://github.com/procrastinate-org/procrastinate/issues/1701) (text: `procrastinate-1-issue.md`; rechecked that day on 3.12.0 and against `main`). Not yet confirmed by a maintainer.
 
+**2026-12-10:** another user reproduced it on PostgreSQL 16.14 (psycopg 3.3.9, `main` at de0a2c0): with `concurrency` 2, 3 or 4 and three jobs sharing a lock, 0 of 20 runs per value finished all jobs (2 left in `todo` each run); `concurrency=1` and unlocked jobs finished 20 of 20. The sketch below fixed every case, but they found a side effect: `job_inserted` notifications also set `_new_job_event`, so its `is_set()` arm keeps a one-shot worker fetching while inserts keep arriving. They suggested a separate "lock released" flag. Checked in faultbed the same day: with that flag (set in `on_job_complete`, cleared before each fetch, `lock is not None`, no second stop check), 0 of 3,000 seeds and 3 searches of 1,000 examples failed; without the flag check, 17 of 3,000 failed through the in-flight-fetch race, so the harness sees it; an insert stream of future jobs kept the sketch's worker alive for its full 6 s, and the flag version exited after its one job, as `main` does.
+
 ## Summary
 
 A worker started with `wait=False` (CLI: `procrastinate worker --one-shot`) and `concurrency > 1` can return while jobs that share a lock are still `todo`, although each of them became runnable before the worker finished. With `concurrency=1` every job runs.

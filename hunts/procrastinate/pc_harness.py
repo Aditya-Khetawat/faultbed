@@ -24,34 +24,16 @@ import os
 from dataclasses import dataclass, field
 from typing import Any
 
+import patches
 import procrastinate
 from procrastinate.testing import InMemoryConnector
 
 from faultbed import Check, LatencyDist, Sim, SimConfig
 
-# FAULTBED_PATCH_KNOWN=1 applies the fix drafted in bug-reports/procrastinate-1.md, so
-# campaigns can look for *other* bugs without the known one masking them.
-if os.environ.get("FAULTBED_PATCH_KNOWN") == "1":
-    from procrastinate import utils as _utils
-    from procrastinate import worker as _worker
-
-    _original_fetch = _worker.Worker._fetch_and_process_jobs
-
-    async def _patched_fetch(self: Any) -> None:
-        await _original_fetch(self)
-        if not self.wait:
-            # The event may already be set: a lock holder can finish while the last fetch
-            # is in flight, after that fetch's query saw the lock as taken.
-            while not self._stop_event.is_set() and (
-                self._new_job_event.is_set()
-                or any(ctx.job.lock for ctx in self._running_jobs.values())
-            ):
-                await _utils.wait_any(self._new_job_event.wait(), self._stop_event.wait())
-                if self._stop_event.is_set():
-                    break
-                await _original_fetch(self)
-
-    _worker.Worker._fetch_and_process_jobs = _patched_fetch
+# FAULTBED_PATCH selects a worker patch (patches.py): 0 none, 1 the sketch posted in
+# procrastinate#1701, 2 its refinement with a "lock released" flag, 3 the refinement
+# without its flag check (a control that should fail). FAULTBED_PATCH_KNOWN=1 means 1.
+patches.install(os.environ.get("FAULTBED_PATCH", os.environ.get("FAULTBED_PATCH_KNOWN", "0")))
 
 QUERY_LATENCY = LatencyDist.uniform(0.0, 0.05, steps=6)
 JOB_WORK = LatencyDist.uniform(0.0, 1.0, steps=9)

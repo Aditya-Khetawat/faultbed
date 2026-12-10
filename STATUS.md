@@ -17,7 +17,7 @@ The website, https://aditya-khetawat.github.io/faultbed/, is one static page in 
 | Report | Submitted | State |
 |---|---|---|
 | taskiq-1: `InMemoryBroker.wait_all()` returns while retries still run | 2026-12-08, [comment on taskiq#643](https://github.com/taskiq-python/taskiq/pull/643#issuecomment-7517706779) | waiting on maintainers |
-| procrastinate-1: a one-shot worker with `concurrency > 1` leaves lock-sharing jobs in `todo` | 2026-12-08, [procrastinate#1701](https://github.com/procrastinate-org/procrastinate/issues/1701) | waiting on maintainers |
+| procrastinate-1: a one-shot worker with `concurrency > 1` leaves lock-sharing jobs in `todo` | 2026-12-08, [procrastinate#1701](https://github.com/procrastinate-org/procrastinate/issues/1701) | reproduced on PostgreSQL by another user (2026-12-10); not yet confirmed by a maintainer |
 | lnbits-1 | 2026-12-08, reported privately | waiting on maintainers |
 
 ## Next
