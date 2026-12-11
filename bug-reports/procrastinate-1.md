@@ -6,6 +6,8 @@
 
 **2026-12-10:** opened [procrastinate#1703](https://github.com/procrastinate-org/procrastinate/pull/1703) with the flag version and three regression tests (text: `procrastinate-1-pr.md`). Each test fails on the version it guards against: `main`, the fix without its flag check, and the earlier sketch. Against the branch's own source, the faultbed campaign had 0 failing seeds of 3,000 and no failure in 3 searches. Replied on the issue the same day (text: `procrastinate-1-reply.md`).
 
+**2026-12-11:** @joshuavivo ran the branch on PostgreSQL: the three-jobs-one-lock case finished 20 of 20 at concurrency 2, 3 and 4 (main: 0 of 20), and mixed, multi-lock, failing and retrying cases all finished. They found a behaviour change: without a stop request, `shutdown_graceful_timeout` now starts only after the worker's own locked jobs finish, so a lone locked job runs to completion instead of being aborted. This matches `concurrency=1` on main, and it is needed to run jobs waiting on the lock (on main, the holder is aborted and the waiting jobs stay `todo`). **2026-12-12:** explained this on the PR (text: `procrastinate-1-reply-2.md`) and added a paragraph to the PR description (`procrastinate-1-pr-addition.md`), offering to wait only when a `todo` job shares the lock if the maintainers prefer. CI on the PR is waiting for a maintainer to approve it.
+
 ## Summary
 
 A worker started with `wait=False` (CLI: `procrastinate worker --one-shot`) and `concurrency > 1` can return while jobs that share a lock are still `todo`, although each of them became runnable before the worker finished. With `concurrency=1` every job runs.

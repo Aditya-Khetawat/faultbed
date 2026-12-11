@@ -1,0 +1,3 @@
+Paragraph to add to the PR description, after the paragraph that starts "The worker doesn't reuse `_new_job_event`":
+
+Behaviour change (found by @joshuavivo): with no stop request, `shutdown_graceful_timeout` now starts counting only after the worker's own locked jobs finish, so it no longer bounds them. After `stop()`, it still applies, counted from the stop. This matches `concurrency=1` on main, where the fetch loop waits for the slot and the worker stops only after the job finishes. Unlocked jobs at `concurrency > 1` are unchanged: still aborted after the timeout. If you'd rather keep the timeout for a locked job that nothing waits on, the worker could wait only while a `todo` job shares the lock, at the cost of one more query per wait.
