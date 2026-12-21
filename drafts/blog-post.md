@@ -50,14 +50,14 @@ A failing run might make hundreds of choices. Most are irrelevant: a 13 ms laten
 **Real code.** I hunted in seven open-source projects: openai-agents-python, langgraph, pydantic-ai, procrastinate, taskiq, faststream and lnbits. Each got a harness that runs the project's real code inside the simulation, and a campaign of thousands of seeds plus Hypothesis searches. The full log, including every campaign that found nothing, is in [`bug-reports/LOG.md`](../bug-reports/LOG.md).
 
 - **procrastinate:** a one-shot worker with `concurrency > 1` can exit leaving jobs that share a lock stuck in `todo`. Reproduced with plain asyncio; a fix is sketched.
-- **taskiq:** `InMemoryBroker.wait_all()` can return while retries are still running. An open pull request upstream would fix it as a side effect.
+- **taskiq:** `InMemoryBroker.wait_all()` can return while retries are still running. I reported it on an open pull request that reworks `wait_all()`, and a maintainer fixed it there, with regression tests for both retry middlewares.
 - **lnbits:** one finding, reported privately as the project's security policy asks. Details after it is fixed.
 - **faststream:** rediscovered a real bug, then found it was already reported and fixed on `main`.
 - **openai-agents-python, langgraph, pydantic-ai:** nothing found.
 
 ## What it did not do (yet)
 
-- **No maintainer has confirmed a finding yet.** All three reports have been submitted; none is confirmed yet. The goal was three confirmed bugs, and the count is zero until someone other than me agrees.
+- **One maintainer-confirmed finding so far.** All three reports have been submitted. taskiq's is confirmed and fixed in an open pull request; procrastinate's was reproduced on PostgreSQL by another contributor, and my fix is waiting for review. The goal was three confirmed bugs, so the count is one.
 - **Three of seven projects: nothing.** The agent frameworks held up under every invariant I could think of. That is a real result, not a failure to report.
 - **Shrinking misses the letter of its target.** The design goal was a 90% reduction in *choice count*. faultbed reduces *decisions* (choices that differ from their default) by 96.6%, but the raw number of choices barely changes, and sometimes grows, because a run with fewer faults still draws its timings. I think decisions are the right measure, since they are what a reader has to understand, but it is not the goal as written.
 - **For plain races, a stress test does fine.** Two planted bugs fail on the very first, default schedule. faultbed still wins there, on speed and on the replayable artifact, but not on reach.

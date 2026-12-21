@@ -118,13 +118,13 @@ Deterministic simulation for plain asyncio is no longer new: several Python libr
 
 ## Results on real code
 
-Every repository tried is logged in [bug-reports/LOG.md](bug-reports/LOG.md). **No finding has been confirmed by a maintainer yet.** All three have been submitted: taskiq and procrastinate publicly, lnbits privately.
+Every repository tried is logged in [bug-reports/LOG.md](bug-reports/LOG.md). **One finding is confirmed by a maintainer:** a taskiq maintainer [fixed it](https://github.com/taskiq-python/taskiq/pull/643#issuecomment-7680513028) in their open PR #643, with regression tests for it. All three have been submitted: taskiq and procrastinate publicly, lnbits privately.
 
 | Project | Result |
 |---|---|
 | openai-agents-python, langgraph, pydantic-ai | nothing found (3,000-seed sweeps plus Hypothesis searches each) |
 | procrastinate | submitted ([#1701](https://github.com/procrastinate-org/procrastinate/issues/1701)), reproduced on PostgreSQL by another user, fix in [#1703](https://github.com/procrastinate-org/procrastinate/pull/1703): a one-shot worker with `concurrency > 1` leaves jobs that share a lock in `todo` |
-| taskiq | submitted ([comment on PR #643](https://github.com/taskiq-python/taskiq/pull/643#issuecomment-7517706779)): `InMemoryBroker.wait_all()` returns while retries are still running |
+| taskiq | **confirmed** ([comment on PR #643](https://github.com/taskiq-python/taskiq/pull/643#issuecomment-7517706779); a maintainer [fixed it](https://github.com/taskiq-python/taskiq/pull/643#issuecomment-7680513028) in that PR, not merged yet): `InMemoryBroker.wait_all()` returns while retries are still running |
 | faststream | rediscovered a known bug, already fixed on `main`; nothing new on `main` |
 | lnbits | one finding, reported privately on 2026-12-08 as the project's security policy asks; details after disclosure |
 
@@ -154,7 +154,7 @@ The full survey, with sources and caveats, is in [docs/prior-art.md](docs/prior-
 
 | Tool | Unmodified async Python | Webhook/queue fault models | LLM/tool record and replay | Hypothesis shrinking | Maintainer-confirmed bugs |
 |---|---|---|---|---|---|
-| **faultbed** | Yes | Yes | Yes | Yes | None yet (3 reported; see above) |
+| **faultbed** | Yes | Yes | Yes | Yes | 1 (taskiq; 3 reported, see above) |
 | [SimLoop (Usman-Siddiqi)](https://github.com/Usman-Siddiqi/SimLoop) | Yes | Network and simulated servers only | No | Own shrinker | 45 library bugs it calls confirmed; by its own account none reported upstream yet |
 | [seedwright](https://github.com/VideoGameOutlaw/seedwright) | Yes | Network, disk, power loss | No | Own 1-minimal shrinker | Planted bugs only |
 | [simloop (dhruvl)](https://github.com/dhruvl/simloop), [detloop](https://github.com/raunaksahahere/detloop), [seedloop](https://github.com/klimavojtech2002/seedloop), simloom, Detangle | Yes (seedloop: logic only) | Network | No | No / own | Not claimed |

@@ -579,7 +579,7 @@
           <div class="faq__item"><h3>What can faultbed not simulate?</h3><p>Real threads, subprocesses, sockets, Postgres and Redis. The database is SQLite, and the webhook and queue faults are generic, not one vendor's exact behaviour.</p></div>
           <div class="faq__item"><h3>Which Python versions does it support?</h3><p>Python 3.12 and 3.13. CI runs the suite on Linux and Windows.</p></div>
           <div class="faq__item"><h3>What does the Python package cost?</h3><p>Nothing. faultbed is open source under the Apache 2.0 licence.</p></div>
-          <div class="faq__item"><h3>Has it found bugs in real Python projects?</h3><p>Reports are filed with two open-source task queues, taskiq and procrastinate, and one more was made privately. None is confirmed by its maintainers yet.</p></div>
+          <div class="faq__item"><h3>Has it found bugs in real Python projects?</h3><p>Reports are filed with two open-source task queues, taskiq and procrastinate, and one more was made privately. A taskiq maintainer confirmed and fixed theirs in an open pull request.</p></div>
           <div class="faq__item"><h3>How is faultbed different from a whole-system simulator?</h3><p>It is a library inside pytest. It controls one Python process's asyncio world, so it runs in seconds on a laptop and sees nothing outside that process.</p></div>
         </div>
       </div>

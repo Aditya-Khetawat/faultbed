@@ -12,17 +12,17 @@ The website, https://aditya-khetawat.github.io/faultbed/, is one static page in 
 
 ## Bug reports in real code
 
-7 repositories hunted, 3 reports submitted, **none confirmed by maintainers yet**. Every campaign, including those that found nothing, is in [bug-reports/LOG.md](bug-reports/LOG.md).
+7 repositories hunted, 3 reports submitted, **1 confirmed by a maintainer** (taskiq). Every campaign, including those that found nothing, is in [bug-reports/LOG.md](bug-reports/LOG.md).
 
 | Report | Submitted | State |
 |---|---|---|
-| taskiq-1: `InMemoryBroker.wait_all()` returns while retries still run | 2026-12-08, [comment on taskiq#643](https://github.com/taskiq-python/taskiq/pull/643#issuecomment-7517706779) | waiting on maintainers |
+| taskiq-1: `InMemoryBroker.wait_all()` returns while retries still run | 2026-12-08, [comment on taskiq#643](https://github.com/taskiq-python/taskiq/pull/643#issuecomment-7517706779) | **confirmed** 2026-12-13: a maintainer [fixed it](https://github.com/taskiq-python/taskiq/pull/643#issuecomment-7680513028) in #643 with regression tests; the PR is not merged yet |
 | procrastinate-1: a one-shot worker with `concurrency > 1` leaves lock-sharing jobs in `todo` | 2026-12-08, [procrastinate#1701](https://github.com/procrastinate-org/procrastinate/issues/1701) | reproduced on PostgreSQL by another user (2026-12-10); fix opened as [procrastinate#1703](https://github.com/procrastinate-org/procrastinate/pull/1703); not yet confirmed by a maintainer |
 | lnbits-1 | 2026-12-08, reported privately | waiting on maintainers |
 
 ## Next
 
-1. Follow up on the reports around 2026-12-22 if there is no reply by then (none on 2026-12-09). Once one is confirmed, update the README and LOG, then publish [the blog draft](drafts/blog-post.md).
+1. Wait for maintainers on procrastinate#1703 (CI needs a maintainer's approval) and for taskiq#643 to merge. The taskiq finding is confirmed, so [the blog draft](drafts/blog-post.md) can be updated and published.
 
 Known limits are listed in [limitations.md](docs/limitations.md); ideas outside the design goals in [ideas.md](docs/ideas.md).
 

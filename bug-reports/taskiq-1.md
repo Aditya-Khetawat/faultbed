@@ -1,6 +1,6 @@
 # Draft: `InMemoryBroker.wait_all()` returns while retries kicked during the wait are still running
 
-**Status: submitted 2026-12-08** as [a comment on taskiq#643](https://github.com/taskiq-python/taskiq/pull/643#issuecomment-7517706779) (text: `taskiq-1-comment.md`). Not yet confirmed by a maintainer. File a separate issue at https://github.com/taskiq-python/taskiq/issues only if #643 is closed without merging.
+**Status: submitted 2026-12-08** as [a comment on taskiq#643](https://github.com/taskiq-python/taskiq/pull/643#issuecomment-7517706779) (text: `taskiq-1-comment.md`). **Confirmed 2026-12-13:** a taskiq maintainer replied "Thanx, Fixed" ([comment](https://github.com/taskiq-python/taskiq/pull/643#issuecomment-7680513028)) and pushed commits to #643. `wait_all()` now waits until no send is in flight and no task is running, the docs say it includes retries enqueued by running tasks, and new tests send a failing task through `wait_all()` and `shutdown()` with both `SimpleRetryMiddleware` and `SmartRetryMiddleware`. #643 is not merged yet. File a separate issue at https://github.com/taskiq-python/taskiq/issues only if #643 is closed without merging.
 
 ## Summary
 
